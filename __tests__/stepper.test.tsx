@@ -6,6 +6,10 @@ import { NumberStepper, stepValue } from '@/components/NumberStepper';
 import { RewardEditor } from '@/components/RewardEditor';
 import { ProgressProvider, useProgress } from '@/lib/context/ProgressContext';
 import { ProgressState } from '@/lib/types';
+import { Alert } from 'react-native';
+import { initialState } from '@/lib/progress';
+import { rewardStatus } from '@/lib/rewards';
+import { saveState } from '@/lib/storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest'),
@@ -239,6 +243,37 @@ describe('RewardEditor', () => {
     fireEvent.changeText(screen.getByTestId('reward-title'), '   ');
     expect(screen.getByTestId('reward-save')).toBeDisabled();
   });
+  describe('a claimed one-time reward', () => {
+    const cookie = { id: 'c', title: 'Cookie', goal: 'stars' as const, target: 3, baseline: 0, repeat: false, claims: [1] };
+    const seed = () =>
+      saveState({ ...initialState(0), onboarded: true, totals: { stars: 10, lessons: 0, checkpoints: 0 }, starsSpent: 3, rewards: [cookie] });
+
+    it('can be claimed again once Repeat is turned on and saved', async () => {
+      await seed();
+      await renderEditor(cookie);
+      await waitFor(() => expect(latest!.rewards).toHaveLength(1));
+      expect(rewardStatus(latest!, latest!.rewards[0], Date.now())).toBe('claimed');
+      fireEvent(screen.getByTestId('reward-repeat'), 'valueChange', true);
+      fireEvent.press(screen.getByTestId('reward-save'));
+      expect(rewardStatus(latest!, latest!.rewards[0], Date.now())).toBe('ready');
+    });
+
+    it('asks before throwing away an unsaved Repeat change', async () => {
+      await seed();
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const onClose = await renderEditor(cookie);
+      await waitFor(() => expect(latest!.rewards).toHaveLength(1));
+      fireEvent(screen.getByTestId('reward-repeat'), 'valueChange', true);
+      fireEvent.press(screen.getByTestId('reward-cancel'));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(alert).toHaveBeenCalledWith('Save changes?', expect.any(String), expect.any(Array));
+      const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+      act(() => buttons.find((b) => b.text === 'Save')!.onPress!());
+      expect(latest!.rewards[0].repeat).toBe(true);
+      expect(onClose).toHaveBeenCalled();
+      alert.mockRestore();
+    });
+  });
 });
 
 describe('NumberStepper on Android ordering', () => {
@@ -257,4 +292,5 @@ describe('NumberStepper on Android ordering', () => {
     rerender(<NumberStepper testID="t" value={10} onChange={() => {}} />);
     expect(input().props.value).toBe('10');
   });
+
 });

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, BackHandler, Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Button } from '@/components/Button';
 import { NumberStepper } from '@/components/NumberStepper';
@@ -17,11 +17,45 @@ const MAX_TITLE = 40;
 /** Add or edit a reward: what it is, what unlocks it, and how many. */
 export function RewardEditor({ reward, onClose }: { reward?: Reward; onClose: () => void }) {
   const { state, saveReward, removeReward } = useProgress();
-  const [draft, setDraft] = useState<RewardDraft>(
+  const [initial] = useState<RewardDraft>(() =>
     reward
       ? { title: reward.title, goal: reward.goal, target: reward.target, repeat: reward.repeat }
       : { title: '', goal: 'stars', target: goalInfo('stars').defaultTarget, repeat: false },
   );
+  const [draft, setDraft] = useState<RewardDraft>(initial);
+  const canSave = !!draft.title.trim();
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  const save = () => {
+    saveReward({ ...draft, title: draft.title.trim() }, reward?.id);
+    onClose();
+  };
+
+  // Leaving with unsaved changes (Cancel or Android back) asks first, so a change
+  // like turning on Repeat isn't silently lost.
+  const close = () => {
+    if (!dirty) return onClose();
+    if (Platform.OS === 'web') {
+      if (canSave && window.confirm('Save your changes to this reward?')) save();
+      else onClose();
+      return;
+    }
+    Alert.alert('Save changes?', 'You changed this reward but haven\'t saved it.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: onClose },
+      ...(canSave ? [{ text: 'Save', onPress: save }] : []),
+    ]);
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    // Back returns to the reward list instead of leaving the parent area.
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
   const info = goalInfo(draft.goal);
   // Stars: her balance. Others: everything she's done (or since the last claim, for an edited repeating reward).
   const soFar =
@@ -97,11 +131,8 @@ export function RewardEditor({ reward, onClose }: { reward?: Reward; onClose: ()
       <Button
         testID="reward-save"
         label="Save reward"
-        disabled={!draft.title.trim()}
-        onPress={() => {
-          saveReward({ ...draft, title: draft.title.trim() }, reward?.id);
-          onClose();
-        }}
+        disabled={!canSave}
+        onPress={save}
       />
       {reward ? (
         <Button
@@ -116,7 +147,7 @@ export function RewardEditor({ reward, onClose }: { reward?: Reward; onClose: ()
           }}
         />
       ) : null}
-      <Button testID="reward-cancel" label="Cancel" variant="secondary" onPress={onClose} />
+      <Button testID="reward-cancel" label="Cancel" variant="secondary" onPress={close} />
     </KeyboardAwareScrollView>
   );
 }
