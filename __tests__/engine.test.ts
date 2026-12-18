@@ -162,3 +162,34 @@ describe('srs', () => {
     expect(order).toEqual(['weakDue', 'strongDue', 'weakFuture']);
   });
 });
+
+describe('grammar words and the writing setting', () => {
+  const plans = (writing: boolean) => {
+    const state = initialState(0);
+    state.settings = { ...state.settings, level: 'advanced', writing };
+    state.unlockedUnitIndex = 7;
+    const out = [];
+    for (const u of units) {
+      for (const l of u.lessons) {
+        for (let seed = 1; seed <= 5; seed++) out.push(...planLesson(state, resolveLesson(l.id)!, seededRng(seed), 0).exercises);
+      }
+    }
+    return out;
+  };
+
+  it('never asks for a grammar word from English', () => {
+    for (const ex of plans(true)) {
+      if (ex.kind === 'mc-cantonese' || ex.kind === 'type') expect(ex.word.grammar).toBeFalsy();
+    }
+  });
+
+  it('drops typing and Cantonese sentence building when writing is off', () => {
+    const on = plans(true).map((e) => e.kind);
+    expect(on).toContain('type');
+    expect(on).toContain('build-yue');
+    const off = plans(false).map((e) => e.kind);
+    expect(off).not.toContain('type');
+    expect(off).not.toContain('build-yue');
+    expect(off.length).toBeGreaterThan(0);
+  });
+});

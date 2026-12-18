@@ -7,6 +7,14 @@ function w(hanzi: string, jyutping: string, english: string, alt?: string[]): Wo
   return { id: hanzi, hanzi, jyutping, english, alt };
 }
 
+/**
+ * A grammar word (particle, measure word). It has no English equivalent to ask for,
+ * so it's never the answer to "How do you say…?", typing or the English-prompt game.
+ */
+function g(hanzi: string, jyutping: string, english: string, alt?: string[]): Word {
+  return { ...w(hanzi, jyutping, english, alt), grammar: true };
+}
+
 /** Tokens are `|`-separated in both hanzi and Jyutping, and must line up. */
 function s(hanzi: string, jyutping: string, english: string, alt?: string[]): Sentence {
   const h = hanzi.split('|');
@@ -53,7 +61,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
           w('我', 'ngo5', 'I', ['me']),
           w('你', 'nei5', 'you'),
           w('佢', 'keoi5', 'he / she', ['he', 'she', 'him', 'her']),
-          w('係', 'hai6', 'to be', ['is', 'am', 'are']),
+          w('係', 'hai6', 'is / am / are', ['to be', 'is', 'am', 'are']),
           w('學生', 'hok6 saang1', 'student'),
         ],
         [
@@ -82,16 +90,16 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         'u1-l4',
         'How are you?',
         [
-          w('嗎', 'maa3', 'question particle'),
+          g('嗎', 'maa3', 'question particle'),
           w('幾', 'gei2', 'quite', ['pretty', 'fairly']),
           w('都', 'dou1', 'also', ['too']),
-          w('呢', 'ne1', 'and…? (particle)', ['and you']),
+          g('呢', 'ne1', 'what about…? (particle)', ['and you', 'what about you']),
           w('冇', 'mou5', "don't have", ['not have', 'no']),
         ],
         [
           s('你|好|嗎', 'nei5|hou2|maa3', 'how are you'),
           s('我|幾|好', 'ngo5|gei2|hou2', 'I am pretty good', ['I am quite good', 'I am quite well']),
-          s('我|都|幾|好', 'ngo5|dou1|gei2|hou2', 'I am also pretty good', ['I am also quite good']),
+          s('我|都|幾|好', 'ngo5|dou1|gei2|hou2', 'I am pretty good too', ['I am also pretty good', 'I am quite good too']),
           s('好耐|冇|見', 'hou2 noi6|mou5|gin3', 'long time no see'),
         ],
       ),
@@ -109,7 +117,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         'One to five',
         [
           w('一', 'jat1', 'one', ['1']),
-          w('二', 'ji6', 'two', ['2']),
+          w('二', 'ji6', 'two (counting)', ['two', '2']),
           w('三', 'saam1', 'three', ['3']),
           w('四', 'sei3', 'four', ['4']),
           w('五', 'ng5', 'five', ['5']),
@@ -140,7 +148,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         'How many?',
         [
           w('兩', 'loeng5', 'two (of something)', ['two']),
-          w('個', 'go3', 'measure word (general)', ['measure word']),
+          g('個', 'go3', 'measure word (general)', ['measure word']),
           w('幾多', 'gei2 do1', 'how many', ['how much']),
           w('有', 'jau5', 'to have', ['have', 'has', 'there is', 'there are']),
           w('人', 'jan4', 'person', ['people']),
@@ -148,7 +156,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         [
           s('有|幾多|個|人', 'jau5|gei2 do1|go3|jan4', 'how many people are there'),
           s('有|五|個|人', 'jau5|ng5|go3|jan4', 'there are five people'),
-          s('我|有|兩|個', 'ngo5|jau5|loeng5|go3', 'I have two'),
+          s('有|兩|個|學生', 'jau5|loeng5|go3|hok6 saang1', 'there are two students'),
         ],
       ),
       lesson(
@@ -212,16 +220,16 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         'u3-l3',
         'At the restaurant',
         [
-          w('要', 'jiu3', 'to want', ['want']),
+          w('要', 'jiu3', 'to want (something)', ['want', 'need']),
           w('杯', 'bui1', 'cup', ['glass']),
           w('餐牌', 'caan1 paai2', 'menu'),
-          w('好食', 'hou2 sik6', 'delicious', ['tasty']),
+          w('好食', 'hou2 sik6', 'tasty', ['delicious']),
           w('埋單', 'maai4 daan1', 'the bill', ['bill', 'check']),
         ],
         [
           s('我|要|一|杯|茶', 'ngo5|jiu3|jat1|bui1|caa4', 'I want a cup of tea'),
           s('唔該|埋單', 'm4 goi1|maai4 daan1', 'the bill please', ['check please']),
-          s('好|好食', 'hou2|hou2 sik6', 'very delicious'),
+          s('好|好食', 'hou2|hou2 sik6', 'it is very tasty', ['very tasty', 'it is very delicious']),
         ],
       ),
       lesson(
@@ -236,7 +244,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         ],
         [
           s('我|要|蝦餃', 'ngo5|jiu3|haa1 gaau2', 'I want shrimp dumplings'),
-          s('點心|好|好食', 'dim2 sam1|hou2|hou2 sik6', 'dim sum is very delicious'),
+          s('點心|好|好食', 'dim2 sam1|hou2|hou2 sik6', 'dim sum is very tasty', ['dim sum is very delicious']),
           s('你|食|唔|食|燒賣', 'nei5|sik6|m4|sik6|siu1 maai2', 'do you eat siu mai'),
         ],
       ),
@@ -379,11 +387,11 @@ const rawUnits: Omit<Unit, 'index'>[] = [
           w('年', 'nin4', 'year'),
           w('號', 'hou6', 'day of the month', ['date']),
           w('生日', 'saang1 jat6', 'birthday'),
-          w('快樂', 'faai3 lok6', 'happy'),
+          w('快樂', 'faai3 lok6', 'happy (in wishes)', ['happy']),
         ],
         [
           s('生日|快樂', 'saang1 jat6|faai3 lok6', 'happy birthday'),
-          s('今日|係|五|月|三|號', 'gam1 jat6|hai6|ng5|jyut6|saam1|hou6', 'today is May third', ['today is the third of May']),
+          s('今日|係|五|月|三|號', 'gam1 jat6|hai6|ng5|jyut6|saam1|hou6', 'today is the third of May', ['today is May third']),
           s('我|生日|係|八|月', 'ngo5|saang1 jat6|hai6|baat3|jyut6', 'my birthday is in August'),
         ],
       ),
@@ -457,7 +465,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         [
           s('左|轉', 'zo2|zyun3', 'turn left'),
           s('右|轉', 'jau6|zyun3', 'turn right'),
-          s('學校|好|遠', 'hok6 haau6|hou2|jyun5', 'the school is very far'),
+          s('學校|好|遠', 'hok6 haau6|hou2|jyun5', 'the school is very far away', ['the school is very far']),
         ],
       ),
     ],
@@ -491,12 +499,12 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         [
           w('平', 'peng4', 'cheap'),
           w('貴', 'gwai3', 'expensive'),
-          w('太', 'taai3', 'too'),
+          w('太', 'taai3', 'too (much)', ['too']),
           w('啲', 'di1', 'a bit', ['a little']),
           w('得', 'dak1', 'OK / can', ['ok', 'can']),
         ],
         [
-          s('太|貴|喇', 'taai3|gwai3|laa3', 'too expensive'),
+          s('太|貴|喇', 'taai3|gwai3|laa3', 'it is too expensive', ['too expensive']),
           s('呢個|好|平', 'ni1 go3|hou2|peng4', 'this one is very cheap'),
           s('平|啲|得|唔|得', 'peng4|di1|dak1|m4|dak1', 'can it be a bit cheaper'),
         ],
@@ -509,11 +517,11 @@ const rawUnits: Omit<Unit, 'index'>[] = [
           w('褲', 'fu3', 'trousers', ['pants']),
           w('鞋', 'haai4', 'shoes'),
           w('着', 'zoek3', 'to wear', ['wear']),
-          w('件', 'gin6', 'measure word (clothes)', ['measure word']),
+          g('件', 'gin6', 'measure word (clothes)', ['measure word']),
         ],
         [
-          s('我|買|一|件|衫', 'ngo5|maai5|jat1|gin6|saam1', 'I buy a shirt'),
-          s('我|着|鞋', 'ngo5|zoek3|haai4', 'I wear shoes'),
+          s('我|買|一|件|衫', 'ngo5|maai5|jat1|gin6|saam1', 'I am buying a shirt', ['I buy a shirt']),
+          s('我|要|着|鞋', 'ngo5|jiu3|zoek3|haai4', 'I need to put on my shoes', ['I need to put on shoes', 'I have to put on my shoes']),
           s('呢|對|鞋|好|貴', 'ni1|deoi3|haai4|hou2|gwai3', 'these shoes are very expensive'),
         ],
       ),
@@ -528,7 +536,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
           w('顏色', 'ngaan4 sik1', 'colour', ['color']),
         ],
         [
-          s('我|要|紅色', 'ngo5|jiu3|hung4 sik1', 'I want red'),
+          s('我|要|紅色|嘅', 'ngo5|jiu3|hung4 sik1|ge3', 'I want the red one'),
           s('呢|件|衫|係|藍色', 'ni1|gin6|saam1|hai6|laam4 sik1', 'this shirt is blue'),
           s('你|鍾意|咩|顏色', 'nei5|zung1 ji3|me1|ngaan4 sik1', 'what colour do you like', ['what color do you like']),
         ],
@@ -547,7 +555,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         'Likes & wants',
         [
           w('鍾意', 'zung1 ji3', 'to like', ['like']),
-          w('想', 'soeng2', 'to want to', ['want', 'would like']),
+          w('想', 'soeng2', 'to want to (do)', ['want to', 'would like']),
           w('做', 'zou6', 'to do', ['do']),
           w('睇', 'tai2', 'to watch / look', ['watch', 'look', 'see']),
           w('返工', 'faan1 gung1', 'to go to work', ['go to work', 'work']),
@@ -587,7 +595,7 @@ const rawUnits: Omit<Unit, 'index'>[] = [
         [
           s('今日|好|熱', 'gam1 jat6|hou2|jit6', 'it is very hot today', ['today is very hot']),
           s('聽日|會|落雨', 'ting1 jat6|wui5|lok6 jyu5', 'it will rain tomorrow'),
-          s('今日|天氣|好|好', 'gam1 jat6|tin1 hei3|hou2|hou2', 'the weather is very good today'),
+          s('今日|天氣|好|好', 'gam1 jat6|tin1 hei3|hou2|hou2', 'the weather is very nice today', ['the weather is very good today']),
         ],
       ),
       lesson(

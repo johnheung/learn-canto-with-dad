@@ -30,6 +30,7 @@ A mobile app for learning Cantonese a few minutes a day. It's built with Expo (R
   - **Lantern Catch**: hear a Cantonese word and tap the falling lantern with its meaning before it reaches the river. 3 lives, combos up to ×4, and it speeds up as she goes; at higher levels the lanterns show Cantonese instead.
   - A finished game counts like a lesson: stars, a sticker, a lesson level and XP. Running out of lives ends the round with no stars.
   - Unit tests are always questions.
+- **Writing questions on/off**: a **✍️ Writing questions** button on the Learn screen (also in Settings → Lesson options) turns typing Jyutping and building Cantonese sentences on or off. When off, lessons use only reading, listening and tapping questions.
 - **Looking back**: during a lesson, **←** shows earlier questions with her answer and the correct one. It's read-only, so scores are unaffected.
 - **Learning dashboard** (Profile → Learning dashboard): time today and this week, sessions, average session length, bar charts of minutes and stars per day (7 or 30 days), Questions vs Game time, and a log of every session. Only time with the app open counts.
 - **Phones and tablets**: phones stay in portrait. Tablets rotate freely and get larger text, with two columns in landscape (the path beside the buddy, and rewards beside the sticker book). The rules are in `lib/layout.ts`.

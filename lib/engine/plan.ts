@@ -34,7 +34,7 @@ export function planLesson(state: ProgressState, ref: LessonRef, rng: Rng, now: 
 
   if (ref.kind === 'lesson') {
     const score = difficultyScore(level, ref.unit.index, crownsFor(state, ref.lesson.id));
-    const profile = buildProfile(score);
+    const profile = buildProfile(score, state.settings.writing);
     const before = contentBefore(ref.unit.index, ref.lessonIndex);
     const reviewWords = pickReview(state, before.words, profile.reviewWords, rng);
     const exercises = generateLesson({
@@ -54,7 +54,7 @@ export function planLesson(state: ProgressState, ref: LessonRef, rng: Rng, now: 
   if (ref.kind === 'checkpoint') {
     // A checkpoint is a notch harder than the unit's lessons.
     const score = Math.min(10, difficultyScore(level, ref.unit.index, 1) + 1);
-    const profile = buildProfile(score);
+    const profile = buildProfile(score, state.settings.writing);
     const focusWords = ref.unit.lessons.flatMap((l) => l.words);
     const before = contentBefore(ref.unit.index, 0);
     const exercises = generateLesson({
@@ -74,7 +74,7 @@ export function planLesson(state: ProgressState, ref: LessonRef, rng: Rng, now: 
   const words = ids.map(getWord).filter((w): w is Word => !!w);
   const score = difficultyScore(level, state.unlockedUnitIndex, 0);
   if (words.length < MIN_PRACTICE_WORDS) return { exercises: [], score };
-  const profile = buildProfile(score);
+  const profile = buildProfile(score, state.settings.writing);
   const exercises = generateLesson({
     focusWords: words,
     focusSentences: sentencesUsing(words, allSentences).slice(0, 4),

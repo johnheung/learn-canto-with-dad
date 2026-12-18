@@ -9,6 +9,7 @@ import { VoiceTip } from '@/components/VoiceTip';
 import { BuddyCard } from '@/components/BuddyCard';
 import { TodayCard } from '@/components/TodayCard';
 import { LearnModeToggle } from '@/components/LearnModeToggle';
+import { WritingToggle } from '@/components/WritingToggle';
 import { useProgress } from '@/lib/context/ProgressContext';
 import { checkpointId, units } from '@/lib/content';
 import { useLayout } from '@/lib/layout';
@@ -162,6 +163,7 @@ export default function LearnScreen() {
         <HeaderStats />
         <View style={styles.toggle}>
           <LearnModeToggle />
+          {gameMode ? null : <WritingToggle />}
         </View>
         <View style={styles.columns}>
           <ScrollView style={styles.sidebar} contentContainerStyle={styles.sidebarContent}>
@@ -182,6 +184,7 @@ export default function LearnScreen() {
       <HeaderStats />
       <View style={styles.toggle}>
         <LearnModeToggle />
+        {gameMode ? null : <WritingToggle />}
       </View>
       <ScrollView contentContainerStyle={styles.path}>
         <VoiceTip />

@@ -49,14 +49,18 @@ export function pointsFor(combo: number): number {
 
 /** Every focus word comes up at least once, in shuffled rounds, before any repeats. */
 export function buildWaves(focus: Word[], pool: Word[], score: number, rng: Rng, count = waveCount(score)): Wave[] {
+  const promptCantonese = score < 5;
+  // An English prompt can't ask for a grammar word ("Catch the Cantonese for 'question particle'").
+  const askable = promptCantonese ? focus : focus.filter((w) => !w.grammar);
+  const from = askable.length > 0 ? askable : focus;
   const targets: Word[] = [];
-  while (targets.length < count) targets.push(...shuffle(focus, rng));
+  while (targets.length < count) targets.push(...shuffle(from, rng));
   const lanes = laneCount(score);
   return targets.slice(0, count).map((target, id) => ({
     id,
     target,
     options: shuffle([target, ...pickDistractors(target, pool, lanes - 1, score >= 4, rng)], rng),
-    promptCantonese: score < 5,
+    promptCantonese,
   }));
 }
 

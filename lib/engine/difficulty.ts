@@ -36,7 +36,8 @@ export function resolveScript(preference: ScriptPreference, score: number): Scri
   return preference === 'auto' ? scriptForScore(score) : preference;
 }
 
-export function buildProfile(score: number): DifficultyProfile {
+/** `writing: false` drops the writing questions (typing Jyutping, building Cantonese sentences). */
+export function buildProfile(score: number, writing = true): DifficultyProfile {
   // Recognition exercises fade out as production exercises take over.
   const weights: Record<ExerciseKind, number> = {
     'mc-meaning': lerp(4, 0.75, score),
@@ -45,8 +46,8 @@ export function buildProfile(score: number): DifficultyProfile {
     match: lerp(1.5, 0.75, score),
     tone: score >= 1.5 ? lerp(0.25, 1.5, score) : 0,
     'build-en': lerp(1, 2.5, score),
-    'build-yue': score >= 2 ? lerp(0, 3, score) : 0,
-    type: score >= 4 ? lerp(-2, 3, score) : 0,
+    'build-yue': writing && score >= 2 ? lerp(0, 3, score) : 0,
+    type: writing && score >= 4 ? lerp(-2, 3, score) : 0,
   };
 
   return {

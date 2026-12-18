@@ -118,7 +118,8 @@ export function generateLesson(input: LessonInput): Exercise[] {
       }
       case 'mc-cantonese':
       case 'listen': {
-        const word = nextWord();
+        // "How do you say 'question particle'?" makes no sense: grammar words are only heard.
+        const word = nextWord(kind === 'mc-cantonese' ? (w) => !w.grammar : undefined);
         if (!word) return undefined;
         use(word);
         return { id: id(), kind, word, wordIds: [word.id], options: wordOptions(word), answerId: word.id };
@@ -157,7 +158,7 @@ export function generateLesson(input: LessonInput): Exercise[] {
         };
       }
       case 'type': {
-        const word = nextWord();
+        const word = nextWord((w) => !w.grammar);
         if (!word) return undefined;
         use(word);
         return { id: id(), kind, word, wordIds: [word.id], requireTones: profile.requireTones };

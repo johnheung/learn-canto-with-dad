@@ -11,6 +11,8 @@ export interface Word {
   english: string;
   /** Extra English answers accepted when typing. */
   alt?: string[];
+  /** Particle or measure word: never asked for from English. */
+  grammar?: boolean;
 }
 
 export interface Token {
@@ -95,6 +97,8 @@ export interface Settings {
   voiceTipDismissed: boolean;
   /** How lessons are played: questions and answers, or the Lantern Catch game. */
   learnMode: LearnMode;
+  /** Include writing questions: typing Jyutping and building Cantonese sentences. */
+  writing: boolean;
 }
 
 export type LearnMode = 'qa' | 'game';
