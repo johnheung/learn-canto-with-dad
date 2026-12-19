@@ -108,6 +108,9 @@ export default function SettingsScreen() {
           <Row label="Sound" detail="Play Cantonese audio">
             <Switch value={settings.sound} onValueChange={(sound) => updateSettings({ sound })} />
           </Row>
+          <Row label="Writing questions" detail="Typing Jyutping and building Cantonese sentences. Off means only reading, listening and tapping questions.">
+            <Switch testID="writing-switch" value={settings.writing} onValueChange={(writing) => updateSettings({ writing })} />
+          </Row>
           <Row label="Hearts" detail="Lose a heart for each mistake. Off means unlimited mistakes.">
             <Switch value={settings.hearts} onValueChange={(hearts) => updateSettings({ hearts })} />
           </Row>
