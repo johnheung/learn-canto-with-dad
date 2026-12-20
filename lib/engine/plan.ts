@@ -1,7 +1,7 @@
 import { Exercise, ProgressState, Sentence, Word } from '@/lib/types';
 import { allSentences, allWords, contentBefore, getWord, LessonRef } from '@/lib/content';
 import { buildProfile, difficultyScore } from '@/lib/engine/difficulty';
-import { generateLesson } from '@/lib/engine/generateLesson';
+import { generateLesson, sentenceHasWord } from '@/lib/engine/generateLesson';
 import { Rng, shuffle } from '@/lib/engine/random';
 import { wordsToReview } from '@/lib/engine/srs';
 import { crownsFor } from '@/lib/progress';
@@ -14,10 +14,7 @@ export interface LessonPlan {
 export const MIN_PRACTICE_WORDS = 4;
 
 function sentencesUsing(words: Word[], pool: Sentence[]): Sentence[] {
-  return pool.filter((s) => {
-    const text = s.tokens.map((t) => t.hanzi).join('');
-    return words.some((w) => text.includes(w.hanzi));
-  });
+  return pool.filter((s) => words.some((w) => sentenceHasWord(s, w)));
 }
 
 /** Older words to mix in: weakest ones the learner has seen, else random. */
