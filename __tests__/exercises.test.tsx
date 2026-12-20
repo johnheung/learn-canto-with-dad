@@ -39,7 +39,7 @@ function setup(exercise: Exercise, script: ScriptMode = 'both') {
   return { onResult, ...utils };
 }
 
-const SCRIPTS: ScriptMode[] = ['jyutping', 'both', 'characters'];
+const SCRIPTS: ScriptMode[] = ['jyutping', 'both', 'characters', 'romanised'];
 
 describe.each(SCRIPTS)('exercises in %s mode', (script) => {
   it('mc-meaning: marks right and wrong answers', () => {
@@ -64,7 +64,8 @@ describe.each(SCRIPTS)('exercises in %s mode', (script) => {
     fireEvent.press(screen.getByTestId(`option-${(right + 1) % ex.options.length}`));
     fireEvent.press(screen.getByTestId(`option-${right}`));
     fireEvent.press(screen.getByTestId('check'));
-    expect(onResult).toHaveBeenCalledWith(true, expect.stringContaining(ex.word.hanzi), expect.stringContaining(ex.word.hanzi));
+    const shown = script === 'romanised' ? ex.word.jyutping : ex.word.hanzi;
+    expect(onResult).toHaveBeenCalledWith(true, expect.stringContaining(shown), expect.stringContaining(shown));
   });
 
   it('match: finishes only after every pair is matched, ignoring mismatches', () => {
@@ -74,7 +75,7 @@ describe.each(SCRIPTS)('exercises in %s mode', (script) => {
     const leftIds = ex.pairs.map((_, i) => screen.getByTestId(`match-left-${i}`));
     const rightIds = ex.pairs.map((_, i) => screen.getByTestId(`match-right-${i}`));
     // Pair by finding, for each left card, the right card whose English matches.
-    const leftWords = leftIds.map((el) => ex.pairs.find((p) => screen.queryAllByText(p.hanzi).some((t) => isInside(t, el)))!);
+    const leftWords = leftIds.map((el) => ex.pairs.find((p) => screen.queryAllByText(script === 'romanised' ? p.jyutping : p.hanzi).some((t) => isInside(t, el)))!);
     const rightWords = rightIds.map((el) => ex.pairs.find((p) => screen.queryAllByText(p.english).some((t) => isInside(t, el)))!);
     // One deliberate mismatch.
     const wrongRight = rightWords.findIndex((w) => w.id !== leftWords[0].id);
@@ -131,7 +132,11 @@ describe.each(SCRIPTS)('exercises in %s mode', (script) => {
       fireEvent.press(screen.getByTestId(`bank-${i}`));
     }
     fireEvent.press(screen.getByTestId('check'));
-    expect(onResult).toHaveBeenLastCalledWith(true, expect.any(String), ex.answer.map((t) => t.hanzi).join(''));
+    expect(onResult).toHaveBeenLastCalledWith(
+      true,
+      expect.any(String),
+      script === 'romanised' ? ex.answer.map((t) => t.jyutping).join(' ') : ex.answer.map((t) => t.hanzi).join(''),
+    );
   });
 
   it('type: grades typed Jyutping', () => {
@@ -161,3 +166,13 @@ function isInside(node: { parent: unknown } | null, container: unknown): boolean
   }
   return false;
 }
+
+describe('characters turned off (romanised)', () => {
+  const HAN = /[\u3400-\u9fff]/;
+  const KINDS: ExerciseKind[] = ['mc-meaning', 'mc-cantonese', 'listen', 'match', 'tone', 'build-en', 'build-yue', 'type'];
+
+  it.each(KINDS)('%s shows no Chinese characters', (kind) => {
+    const { toJSON } = setup(exerciseOfKind(kind), 'romanised');
+    expect(JSON.stringify(toJSON())).not.toMatch(HAN);
+  });
+});

@@ -28,7 +28,7 @@ export function CantoneseChoice({ exercise, script, sound, locked, onResult }: E
       canCheck={selected !== null}
       onCheck={() => {
         const chosen = exercise.options.find((o) => o.id === selected);
-        onResult(selected === exercise.answerId, displayWord(word), chosen ? displayWord(chosen) : undefined);
+        onResult(selected === exercise.answerId, displayWord(word, script), chosen ? displayWord(chosen, script) : undefined);
       }}
     >
       {listening ? (

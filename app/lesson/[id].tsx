@@ -29,6 +29,7 @@ interface Step {
   correct: boolean;
   correction?: string;
   given?: string;
+  skipped?: boolean;
 }
 
 export default function LessonScreen() {
@@ -58,6 +59,8 @@ function LessonRunner({ id }: { id: string }) {
   const [feedback, setFeedback] = useState<{ correct: boolean; correction?: string; praise: string } | null>(null);
   const firstTry = useRef(new Map<string, boolean>());
   const mistakes = useRef(0);
+  /** Questions she skipped and never answered: any means the lesson or unit test isn't passed. */
+  const skippedIds = useRef(new Set<string>());
   const [history, setHistory] = useState<Step[]>([]);
   // Index into history while looking back at an earlier question; null when on the current one.
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
@@ -133,7 +136,7 @@ function LessonRunner({ id }: { id: string }) {
   }
 
   const exercise = queue[index];
-  const script = resolveScript(state.settings.script, plan.score);
+  const script = resolveScript(state.settings.script, plan.score, state.settings.characters);
   // While feedback shows, the current question is already the last history entry.
   const lastReviewable = history.length - 1 - (feedback ? 1 : 0);
   const canGoBack = reviewIndex === null ? lastReviewable >= 0 : reviewIndex > 0;
@@ -156,6 +159,16 @@ function LessonRunner({ id }: { id: string }) {
     setFeedback({ correct, correction, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
   };
 
+  /** Moves on without answering. Not asked again; it counts as wrong and blocks a pass. */
+  const skip = () => {
+    if (feedback || reviewing) return;
+    const baseId = exercise.id.split('~')[0];
+    setHistory((h) => [...h, { exercise, correct: false, skipped: true }]);
+    if (!firstTry.current.has(baseId)) firstTry.current.set(baseId, false);
+    skippedIds.current.add(baseId);
+    advance();
+  };
+
   const finish = () => {
     const correctCount = [...firstTry.current.values()].filter(Boolean).length;
     const result = complete({
@@ -165,6 +178,7 @@ function LessonRunner({ id }: { id: string }) {
       correct: correctCount,
       total: originalCount,
       mistakes: mistakes.current,
+      skipped: skippedIds.current.size,
     });
     const activeMs = timer.activeMs();
     log(true, result.starsEarned, correctCount / Math.max(1, originalCount));
@@ -175,6 +189,7 @@ function LessonRunner({ id }: { id: string }) {
         accuracy: String(Math.round((correctCount / Math.max(1, originalCount)) * 100)),
         kind: ref.kind,
         passed: result.passed ? '1' : '0',
+        skipped: String(skippedIds.current.size),
         stars: String(result.starsEarned),
         time: String(activeMs),
         ...(result.sticker ? { sticker: result.sticker.sticker.wordId, stickerNew: result.sticker.isNew ? '1' : '0' } : {}),
@@ -193,6 +208,10 @@ function LessonRunner({ id }: { id: string }) {
       router.replace({ pathname: '/lesson/complete', params: { kind: ref.kind, failed: '1' } });
       return;
     }
+    advance();
+  };
+
+  const advance = () => {
     if (index + 1 >= queue.length) finish();
     else setIndex(index + 1);
   };
@@ -216,8 +235,25 @@ function LessonRunner({ id }: { id: string }) {
         </Pressable>
         <ProgressBar value={index / queue.length} />
         {heartsOn ? <StatPill icon="heart" color={theme.colors.heart} value={hearts} /> : null}
+        <Pressable
+          testID="skip"
+          accessibilityRole="button"
+          accessibilityLabel="Skip this question"
+          onPress={skip}
+          disabled={!!feedback || reviewing}
+          hitSlop={12}
+          style={[styles.skip, (!!feedback || reviewing) && styles.disabled]}
+        >
+          <Text style={styles.skipText}>Skip</Text>
+          <Ionicons name="play-skip-forward" size={16} color={theme.colors.textMuted} />
+        </Pressable>
       </View>
-      {ref.kind === 'checkpoint' ? <Text style={styles.tag}>Checkpoint · score 80% to pass</Text> : null}
+      {ref.kind === 'checkpoint' ? <Text style={styles.tag}>Checkpoint · score 80% to pass · no skipping</Text> : null}
+      {skippedIds.current.size > 0 && ref.kind !== 'practice' ? (
+        <Text style={styles.skipWarning} testID="skip-warning">
+          {skippedIds.current.size} skipped · {ref.kind === 'checkpoint' ? "this test won't pass" : "this lesson won't pass"}
+        </Text>
+      ) : null}
 
       <KeyboardAvoidingView style={styles.body} behavior="padding">
         {/* The current question stays mounted while looking back, so a half-built answer is kept. */}
@@ -257,7 +293,9 @@ function LessonRunner({ id }: { id: string }) {
               color={reviewed!.correct ? theme.colors.success : theme.colors.danger}
             />
             <Text style={styles.correction} testID="review-given">
-              {reviewed!.given ? (
+              {reviewed!.skipped ? (
+                'You skipped this one.'
+              ) : reviewed!.given ? (
                 <>
                   Your answer: <Text style={styles.correctionStrong}>{reviewed!.given}</Text>
                 </>
@@ -268,7 +306,7 @@ function LessonRunner({ id }: { id: string }) {
               )}
             </Text>
           </View>
-          {!reviewed!.correct && reviewed!.correction ? (
+          {!reviewed!.correct && !reviewed!.skipped && reviewed!.correction ? (
             <Text style={styles.correction}>
               Correct answer: <Text style={styles.correctionStrong}>{reviewed!.correction}</Text>
             </Text>
@@ -349,6 +387,22 @@ const styles = StyleSheet.create({
     gap: theme.spacing(3),
     paddingHorizontal: theme.spacing(5),
     paddingTop: theme.spacing(3),
+  },
+  skip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  skipText: {
+    color: theme.colors.textMuted,
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  skipWarning: {
+    color: theme.colors.skipped,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: theme.spacing(1),
   },
   tag: {
     color: theme.colors.accent,

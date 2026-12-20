@@ -19,6 +19,8 @@ export const theme = {
     streak: '#F97316',
     xp: '#FACC15',
     locked: '#3A4050',
+    // Lessons with skipped questions (not passed).
+    skipped: '#F97316',
   },
   radius: {
     sm: 8,

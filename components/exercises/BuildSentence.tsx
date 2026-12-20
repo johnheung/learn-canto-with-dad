@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CantoText } from '@/components/CantoText';
 import { SpeakerButton } from '@/components/SpeakerButton';
 import { ExerciseFrame, ExerciseProps } from '@/components/exercises/ExerciseFrame';
-import { sentenceAnswerTokens, tokensMatch } from '@/lib/engine/grading';
+import { displayWord, sentenceAnswerTokens, tokensMatch } from '@/lib/engine/grading';
 import { speak } from '@/lib/speech';
 import { ScriptMode, Token } from '@/lib/types';
 import { tapHaptic } from '@/lib/ui';
@@ -112,6 +112,7 @@ function TokenChip({ token, script }: { token: Token; script: ScriptMode }) {
   const hanzi = [styles.chipHanzi, { fontSize: 20 * scale }];
   const roman = [styles.chipText, { fontSize: 16 * scale }];
   if (script === 'characters') return <Text style={hanzi}>{token.hanzi}</Text>;
+  if (script === 'romanised') return <Text style={roman}>{token.jyutping}</Text>;
   if (script === 'jyutping') {
     return (
       <View style={styles.center}>
@@ -135,7 +136,12 @@ export function BuildCantonese({ exercise, script, sound, locked, onResult }: Ex
   const check = () => {
     const given = chosen.map((i) => exercise.bank[i].hanzi);
     const answer = sentenceText(exercise.answer);
-    onResult(tokensMatch(given, exercise.answer.map((t) => t.hanzi)), `${answer.hanzi} (${answer.jyutping})`, given.join(''));
+    const romanised = script === 'romanised';
+    onResult(
+      tokensMatch(given, exercise.answer.map((t) => t.hanzi)),
+      displayWord(answer, script),
+      romanised ? chosen.map((i) => exercise.bank[i].jyutping).join(' ') : given.join(''),
+    );
   };
 
   return (

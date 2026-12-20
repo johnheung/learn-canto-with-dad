@@ -11,6 +11,7 @@ import { Lantern, LanternState, LANTERN_HEIGHT } from '@/components/game/Lantern
 import { useProgress } from '@/lib/context/ProgressContext';
 import { resolveLesson } from '@/lib/content';
 import { resolveScript } from '@/lib/engine/difficulty';
+import { displayWord } from '@/lib/engine/grading';
 import { MIN_PRACTICE_WORDS } from '@/lib/engine/plan';
 import { seededRng } from '@/lib/engine/random';
 import { fallMs, LIVES, multiplier, planGame, pointsFor } from '@/lib/game';
@@ -58,7 +59,7 @@ function LanternCatch({ id }: { id: string }) {
 
   const waves = plan?.waves ?? [];
   const wave = waves[waveIndex];
-  const script = resolveScript(state.settings.script, plan?.score ?? 0);
+  const script = resolveScript(state.settings.script, plan?.score ?? 0, state.settings.characters);
   const lessonId = !ref ? id : ref.kind === 'practice' ? 'practice' : ref.kind === 'checkpoint' ? `${ref.unit.id}-checkpoint` : ref.lesson.id;
 
   const log = useCallback(
@@ -175,7 +176,7 @@ function LanternCatch({ id }: { id: string }) {
       answer([wave.target.id], false);
     }
     setLanterns(wave.options.map((o) => (o.id === wave.target.id ? 'caught' : 'faded')));
-    setToast(`It was ${wave.promptCantonese ? wave.target.english : wave.target.hanzi}`);
+    setToast(`It was ${wave.promptCantonese ? wave.target.english : displayWord(wave.target, script)}`);
     if (!loseLife()) nextWave();
   };
 

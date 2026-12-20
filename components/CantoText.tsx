@@ -50,6 +50,14 @@ export function CantoText({
           .map((s, i) => (i === hideToneAt ? `${s.replace(/[1-6]$/, '')}?` : s))
           .join(' ');
 
+  if (mode === 'romanised') {
+    return (
+      <View style={[styles.wrap, { alignItems: align }]}>
+        <Text style={[styles.main, { fontSize: sz.main, color: textColor }]}>{jp}</Text>
+      </View>
+    );
+  }
+
   if (mode === 'jyutping') {
     return (
       <View style={[styles.wrap, { alignItems: align }]}>
