@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { allWords, resolveLesson, units } from '@/lib/content';
+import { allSentences, allWords, resolveLesson, units } from '@/lib/content';
 import { buildProfile, difficultyScore } from '@/lib/engine/difficulty';
-import { generateLesson } from '@/lib/engine/generateLesson';
-import { englishMatches, jyutpingMatches, syllables, toneOf } from '@/lib/engine/grading';
+import { confusable, generateLesson } from '@/lib/engine/generateLesson';
+import { englishAnswers, englishMatches, jyutpingMatches, syllables, toneOf } from '@/lib/engine/grading';
 import { planLesson } from '@/lib/engine/plan';
 import { seededRng } from '@/lib/engine/random';
 import { reviewWord, wordsToReview } from '@/lib/engine/srs';
@@ -191,5 +191,50 @@ describe('grammar words and the writing setting', () => {
     expect(off).not.toContain('type');
     expect(off).not.toContain('build-yue');
     expect(off.length).toBeGreaterThan(0);
+  });
+});
+
+describe('no two answers that look, sound or mean the same', () => {
+  const lessons = units.flatMap((u) => u.lessons);
+  const exercises = lessons.flatMap((l, i) =>
+    [0, 3, 6, 9].flatMap((score) =>
+      generateLesson({
+        focusWords: l.words,
+        focusSentences: l.sentences,
+        wordPool: allWords,
+        sentencePool: allSentences,
+        profile: buildProfile(score),
+        rng: seededRng(i * 31 + score),
+      }),
+    ),
+  );
+
+  it('keeps word options apart (三 and 衫 are both saam1)', () => {
+    for (const ex of exercises) {
+      const words =
+        ex.kind === 'mc-cantonese' || ex.kind === 'listen' ? ex.options : ex.kind === 'match' ? ex.pairs : [];
+      for (let a = 0; a < words.length; a++)
+        for (let b = a + 1; b < words.length; b++) expect(confusable(words[a], words[b])).toBe(false);
+    }
+  });
+
+  it('never offers two English options that are both right', () => {
+    for (const ex of exercises) {
+      if (ex.kind !== 'mc-meaning') continue;
+      const accepted = new Set(englishAnswers(ex.word));
+      const right = ex.options.filter((o) => englishAnswers({ english: o }).some((e) => accepted.has(e)));
+      expect(right).toEqual([ex.answer]);
+    }
+  });
+
+  it('never has two word tiles with the same sound', () => {
+    for (const ex of exercises) {
+      if (ex.kind !== 'build-yue') continue;
+      const sounds = ex.bank.map((t) => t.jyutping);
+      const answerSounds = new Set(ex.answer.map((t) => t.jyutping));
+      const extras = sounds.filter((s, i) => !ex.answer.includes(ex.bank[i]));
+      for (const s of extras) expect(answerSounds.has(s)).toBe(false);
+      expect(new Set(extras).size).toBe(extras.length);
+    }
   });
 });
