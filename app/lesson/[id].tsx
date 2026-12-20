@@ -17,20 +17,22 @@ import { planLesson, MIN_PRACTICE_WORDS } from '@/lib/engine/plan';
 import { seededRng } from '@/lib/engine/random';
 import { currentHearts } from '@/lib/progress';
 import { useSessionTimer } from '@/lib/sessionTimer';
-import { Exercise } from '@/lib/types';
+import {
+  advance,
+  answerCurrent,
+  answerSkipped,
+  correctCount,
+  firstSkippedStep,
+  isFinished,
+  LessonPlace,
+  newPlace,
+  skipCurrent,
+} from '@/lib/lessonPlace';
+import { LessonClock } from '@/components/LessonClock';
 import { confirm, feedbackHaptic } from '@/lib/ui';
 import { theme } from '@/lib/theme';
 
 const PRAISE = ['Nice!', 'Great job!', 'Correct!', 'Excellent!', '好嘢! (hou2 je5)', 'Amazing!'];
-
-/** An answered question, kept so she can look back at it. */
-interface Step {
-  exercise: Exercise;
-  correct: boolean;
-  correction?: string;
-  given?: string;
-  skipped?: boolean;
-}
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,23 +49,40 @@ export default function LessonScreen() {
 }
 
 function LessonRunner({ id }: { id: string }) {
-  const { state, answer, loseHeart, complete, logSession } = useProgress();
+  const { state, answer, loseHeart, complete, logSession, setLessonPlace } = useProgress();
   const ref = useMemo(() => resolveLesson(id), [id]);
   const timer = useSessionTimer();
   const logged = useRef(false);
+  /** Set once the lesson ends, so nothing saves its place again. */
+  const done = useRef(false);
 
-  // Plan once on mount; later progress updates must not reshuffle the lesson.
-  const [plan] = useState(() => (ref ? planLesson(state, ref, seededRng(Date.now()), Date.now()) : null));
-  const [queue, setQueue] = useState<Exercise[]>(() => plan?.exercises ?? []);
-  const [index, setIndex] = useState(0);
-  const [feedback, setFeedback] = useState<{ correct: boolean; correction?: string; praise: string } | null>(null);
-  const firstTry = useRef(new Map<string, boolean>());
-  const mistakes = useRef(0);
-  /** Questions she skipped and never answered: any means the lesson or unit test isn't passed. */
-  const skippedIds = useRef(new Set<string>());
-  const [history, setHistory] = useState<Step[]>([]);
+  // Continue a saved lesson, else plan once on mount; later progress updates must not reshuffle it.
+  const [place, setPlace] = useState<LessonPlace | null>(() => {
+    if (!ref) return null;
+    const saved = state.lessonPlaces?.[id];
+    if (saved && saved.queue?.length) return saved;
+    const plan = planLesson(state, ref, seededRng(Date.now()), Date.now());
+    return newPlace(plan.exercises, plan.score);
+  });
+  const [feedback, setFeedback] = useState<{ correct: boolean; correction?: string; praise: string; late?: boolean } | null>(
+    null,
+  );
   // Index into history while looking back at an earlier question; null when on the current one.
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
+
+  const elapsed = () => (place?.elapsedMs ?? 0) + timer.activeMs();
+
+  // Save her place after every change. While feedback shows, the question is already
+  // answered, so a resumed lesson starts at the next one.
+  const savePlace = () => {
+    if (!place || done.current || place.history.length === 0) return;
+    const resumeAt = feedback && !feedback.late ? advance(place) : place;
+    setLessonPlace(id, { ...resumeAt, elapsedMs: elapsed() });
+  };
+  useEffect(() => {
+    savePlace();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place, feedback]);
 
   /** Records the session in the time log, once. */
   const log = (completed: boolean, stars: number, accuracy: number) => {
@@ -81,17 +100,25 @@ function LessonRunner({ id }: { id: string }) {
     });
   };
 
+  const firstTryAccuracy = () => {
+    const tries = Object.values(place?.firstTry ?? {});
+    return tries.length ? tries.filter(Boolean).length / tries.length : 0;
+  };
+
   const quit = async () => {
-    if (await confirm('Quit lesson?', "You'll lose your progress in this lesson.", 'Quit')) {
+    if (await confirm('Leave lesson?', 'Your place is saved, so you can carry on from here next time.', 'Leave')) {
       // Time spent still counts in the log, even without finishing.
-      if (firstTry.current.size > 0) log(false, 0, firstTryAccuracy());
+      if (place && place.history.length > 0) {
+        savePlace();
+        log(false, 0, firstTryAccuracy());
+      }
       leave();
     }
   };
   const quitRef = useRef(quit);
   quitRef.current = quit;
 
-  // Android back button: steps back out of a review, otherwise asks before quitting, like ✕.
+  // Android back button: steps back out of a review, otherwise asks before leaving, like ✕.
   const reviewRef = useRef(reviewIndex);
   reviewRef.current = reviewIndex;
   useEffect(() => {
@@ -103,20 +130,14 @@ function LessonRunner({ id }: { id: string }) {
     return () => sub.remove();
   }, []);
 
-  const firstTryAccuracy = () => {
-    const tries = [...firstTry.current.values()];
-    return tries.length ? tries.filter(Boolean).length / tries.length : 0;
-  };
-
   const isPractice = ref?.kind === 'practice';
   const heartsOn = state.settings.hearts && !isPractice;
   const hearts = currentHearts(state, Date.now());
-  const originalCount = plan?.exercises.length ?? 0;
 
-  if (!ref || !plan) {
+  if (!ref || !place) {
     return <Message title="Lesson not found" onClose={leave} />;
   }
-  if (isPractice && plan.exercises.length === 0) {
+  if (isPractice && place.exercises.length === 0) {
     return (
       <Message
         title="Nothing to practise yet"
@@ -135,61 +156,69 @@ function LessonRunner({ id }: { id: string }) {
     );
   }
 
+  const { queue, index, history } = place;
   const exercise = queue[index];
-  const script = resolveScript(state.settings.script, plan.score, state.settings.characters);
-  // While feedback shows, the current question is already the last history entry.
-  const lastReviewable = history.length - 1 - (feedback ? 1 : 0);
+  const originalCount = place.exercises.length;
+  const skippedCount = place.skipped.length;
+  const script = resolveScript(state.settings.script, place.score, state.settings.characters);
+  // While feedback shows for the current question, it's already the last history entry.
+  const lastReviewable = history.length - 1 - (feedback && !feedback.late ? 1 : 0);
   const canGoBack = reviewIndex === null ? lastReviewable >= 0 : reviewIndex > 0;
   const reviewing = reviewIndex !== null;
   const reviewed = reviewing ? history[reviewIndex] : undefined;
+  // A skipped question looked back at can be answered there and then.
+  const answeringSkipped = !!reviewed?.skipped && !feedback;
   const goBack = () => setReviewIndex((i) => (i === null ? lastReviewable : Math.max(0, i - 1)));
 
-  const onResult = (correct: boolean, correction?: string, given?: string) => {
+  const showFeedback = (correct: boolean, correction?: string, late?: boolean) => {
     feedbackHaptic(correct);
-    setHistory((h) => [...h, { exercise, correct, correction, given }]);
+    setFeedback({ correct, correction, late, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
+  };
+
+  const onResult = (correct: boolean, correction?: string, given?: string) => {
     answer(exercise.wordIds, correct);
-    // Requeued copies have a suffix; score only the first attempt.
-    const baseId = exercise.id.split('~')[0];
-    if (!firstTry.current.has(baseId)) firstTry.current.set(baseId, correct);
-    if (!correct) {
-      mistakes.current++;
-      if (heartsOn) loseHeart();
-      setQueue((q) => [...q, { ...exercise, id: `${baseId}~${q.length}` }]);
-    }
-    setFeedback({ correct, correction, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
+    if (!correct && heartsOn) loseHeart();
+    setPlace(answerCurrent(place, correct, correction, given));
+    showFeedback(correct, correction);
   };
 
-  /** Moves on without answering. Not asked again; it counts as wrong and blocks a pass. */
+  const onSkippedResult = (correct: boolean, correction?: string, given?: string) => {
+    if (reviewIndex === null) return;
+    answer(reviewed!.exercise.wordIds, correct);
+    if (!correct && heartsOn) loseHeart();
+    setPlace(answerSkipped(place, reviewIndex, correct, correction, given));
+    showFeedback(correct, correction, true);
+  };
+
+  /** Moves on without answering. She can go back with ← and answer it before the end. */
   const skip = () => {
-    if (feedback || reviewing) return;
-    const baseId = exercise.id.split('~')[0];
-    setHistory((h) => [...h, { exercise, correct: false, skipped: true }]);
-    if (!firstTry.current.has(baseId)) firstTry.current.set(baseId, false);
-    skippedIds.current.add(baseId);
-    advance();
+    if (feedback || reviewing || place.atEnd) return;
+    moveOn(skipCurrent(place));
   };
 
-  const finish = () => {
-    const correctCount = [...firstTry.current.values()].filter(Boolean).length;
+  const finish = (p: LessonPlace) => {
+    done.current = true;
+    setLessonPlace(id, null);
+    const correct = correctCount(p);
     const result = complete({
       kind: ref.kind,
       id: ref.kind === 'practice' ? 'practice' : ref.kind === 'checkpoint' ? `${ref.unit.id}-checkpoint` : ref.lesson.id,
       unitIndex: ref.kind === 'practice' ? undefined : ref.unit.index,
-      correct: correctCount,
+      correct,
       total: originalCount,
-      mistakes: mistakes.current,
-      skipped: skippedIds.current.size,
+      mistakes: p.mistakes,
+      skipped: p.skipped.length,
     });
     const activeMs = timer.activeMs();
-    log(true, result.starsEarned, correctCount / Math.max(1, originalCount));
+    log(true, result.starsEarned, correct / Math.max(1, originalCount));
     router.replace({
       pathname: '/lesson/complete',
       params: {
         xp: String(result.xpEarned),
-        accuracy: String(Math.round((correctCount / Math.max(1, originalCount)) * 100)),
+        accuracy: String(Math.round((correct / Math.max(1, originalCount)) * 100)),
         kind: ref.kind,
         passed: result.passed ? '1' : '0',
-        skipped: String(skippedIds.current.size),
+        skipped: String(p.skipped.length),
         stars: String(result.starsEarned),
         time: String(activeMs),
         ...(result.sticker ? { sticker: result.sticker.sticker.wordId, stickerNew: result.sticker.isNew ? '1' : '0' } : {}),
@@ -199,27 +228,38 @@ function LessonRunner({ id }: { id: string }) {
     });
   };
 
+  /** Applies a move; when every question is answered the lesson ends. */
+  const moveOn = (p: LessonPlace) => {
+    if (isFinished(p)) finish(p);
+    else setPlace(p);
+  };
+
   const next = () => {
-    const wasWrong = feedback && !feedback.correct;
+    const fb = feedback;
     setFeedback(null);
     // Lost the last heart: the lesson ends without credit.
-    if (wasWrong && heartsOn && hearts <= 0) {
+    if (fb && !fb.correct && heartsOn && hearts <= 0) {
+      done.current = true;
+      setLessonPlace(id, null);
       log(false, 0, firstTryAccuracy());
       router.replace({ pathname: '/lesson/complete', params: { kind: ref.kind, failed: '1' } });
       return;
     }
-    advance();
+    if (fb?.late) {
+      // Back from answering a skipped question. At the end, a wrong answer added a retry.
+      setReviewIndex(null);
+      moveOn(place.atEnd ? advance(place) : place);
+      return;
+    }
+    moveOn(advance(place));
   };
 
-  const advance = () => {
-    if (index + 1 >= queue.length) finish();
-    else setIndex(index + 1);
-  };
+  const progress = place.atEnd ? 1 : index / queue.length;
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.top}>
-        <Pressable testID="quit" onPress={quit} hitSlop={12} accessibilityLabel="Quit lesson">
+        <Pressable testID="quit" onPress={quit} hitSlop={12} accessibilityLabel="Leave lesson">
           <Ionicons name="close" size={30} color={theme.colors.textMuted} />
         </Pressable>
         <Pressable
@@ -233,25 +273,26 @@ function LessonRunner({ id }: { id: string }) {
         >
           <Ionicons name="arrow-back" size={28} color={canGoBack ? theme.colors.text : theme.colors.textMuted} />
         </Pressable>
-        <ProgressBar value={index / queue.length} />
+        <ProgressBar value={progress} />
+        <LessonClock elapsedMs={elapsed} />
         {heartsOn ? <StatPill icon="heart" color={theme.colors.heart} value={hearts} /> : null}
         <Pressable
           testID="skip"
           accessibilityRole="button"
           accessibilityLabel="Skip this question"
           onPress={skip}
-          disabled={!!feedback || reviewing}
+          disabled={!!feedback || reviewing || place.atEnd}
           hitSlop={12}
-          style={[styles.skip, (!!feedback || reviewing) && styles.disabled]}
+          style={[styles.skip, (!!feedback || reviewing || place.atEnd) && styles.disabled]}
         >
           <Text style={styles.skipText}>Skip</Text>
           <Ionicons name="play-skip-forward" size={16} color={theme.colors.textMuted} />
         </Pressable>
       </View>
-      {ref.kind === 'checkpoint' ? <Text style={styles.tag}>Checkpoint · score 80% to pass · no skipping</Text> : null}
-      {skippedIds.current.size > 0 && ref.kind !== 'practice' ? (
+      {ref.kind === 'checkpoint' ? <Text style={styles.tag}>Checkpoint · score 80% to pass · answer every question</Text> : null}
+      {skippedCount > 0 && !place.atEnd ? (
         <Text style={styles.skipWarning} testID="skip-warning">
-          {skippedIds.current.size} skipped · {ref.kind === 'checkpoint' ? "this test won't pass" : "this lesson won't pass"}
+          {skippedCount} skipped · tap ← to go back and answer {skippedCount === 1 ? 'it' : 'them'}
         </Text>
       ) : null}
 
@@ -263,74 +304,25 @@ function LessonRunner({ id }: { id: string }) {
             exercise={exercise}
             script={script}
             sound={state.settings.sound}
-            locked={!!feedback}
+            locked={!!feedback || place.atEnd}
             onResult={onResult}
           />
         </View>
         {reviewing ? (
           <View style={styles.body} testID="review-question">
             <ExerciseView
-              key={`review-${reviewIndex}`}
+              key={`review-${reviewIndex}-${reviewed!.skipped ? 'open' : 'done'}`}
               exercise={reviewed!.exercise}
               script={script}
               sound={state.settings.sound}
-              locked
-              onResult={() => {}}
+              locked={!answeringSkipped}
+              onResult={answeringSkipped ? onSkippedResult : () => {}}
             />
           </View>
         ) : null}
       </KeyboardAvoidingView>
 
-      {reviewing ? (
-        <View testID="review" style={[styles.sheet, styles.reviewSheet]}>
-          <Text style={styles.reviewTag}>
-            Looking back · question {reviewIndex! + 1} of {history.length}
-          </Text>
-          <View style={styles.sheetHead}>
-            <Ionicons
-              name={reviewed!.correct ? 'checkmark-circle' : 'close-circle'}
-              size={26}
-              color={reviewed!.correct ? theme.colors.success : theme.colors.danger}
-            />
-            <Text style={styles.correction} testID="review-given">
-              {reviewed!.skipped ? (
-                'You skipped this one.'
-              ) : reviewed!.given ? (
-                <>
-                  Your answer: <Text style={styles.correctionStrong}>{reviewed!.given}</Text>
-                </>
-              ) : reviewed!.correct ? (
-                'You got this one right.'
-              ) : (
-                'You got this one wrong.'
-              )}
-            </Text>
-          </View>
-          {!reviewed!.correct && !reviewed!.skipped && reviewed!.correction ? (
-            <Text style={styles.correction}>
-              Correct answer: <Text style={styles.correctionStrong}>{reviewed!.correction}</Text>
-            </Text>
-          ) : null}
-          <View style={styles.reviewButtons}>
-            <View style={styles.flex}>
-              <Button
-                testID="review-prev"
-                label="← Previous"
-                variant="secondary"
-                disabled={reviewIndex === 0}
-                onPress={() => setReviewIndex((i) => Math.max(0, (i ?? 0) - 1))}
-              />
-            </View>
-            <View style={styles.flex}>
-              <Button
-                testID="review-next"
-                label={reviewIndex! >= lastReviewable ? 'Back to quiz' : 'Next →'}
-                onPress={() => setReviewIndex((i) => (i === null || i >= lastReviewable ? null : i + 1))}
-              />
-            </View>
-          </View>
-        </View>
-      ) : feedback ? (
+      {feedback && (feedback.late || !reviewing) ? (
         <View
           testID="feedback"
           style={[styles.sheet, { backgroundColor: feedback.correct ? theme.colors.successBg : theme.colors.dangerBg }]}
@@ -356,6 +348,78 @@ function LessonRunner({ id }: { id: string }) {
             variant={feedback.correct ? 'success' : 'danger'}
             onPress={next}
           />
+        </View>
+      ) : reviewing ? (
+        <View testID="review" style={[styles.sheet, styles.reviewSheet]}>
+          <Text style={styles.reviewTag}>
+            Looking back · question {reviewIndex! + 1} of {history.length}
+          </Text>
+          {reviewed!.skipped ? (
+            <Text style={styles.correction} testID="review-given">
+              You skipped this one. <Text style={styles.correctionStrong}>Answer it now</Text>, then tap Check.
+            </Text>
+          ) : (
+            <>
+              <View style={styles.sheetHead}>
+                <Ionicons
+                  name={reviewed!.correct ? 'checkmark-circle' : 'close-circle'}
+                  size={26}
+                  color={reviewed!.correct ? theme.colors.success : theme.colors.danger}
+                />
+                <Text style={styles.correction} testID="review-given">
+                  {reviewed!.given ? (
+                    <>
+                      Your answer: <Text style={styles.correctionStrong}>{reviewed!.given}</Text>
+                    </>
+                  ) : reviewed!.correct ? (
+                    'You got this one right.'
+                  ) : (
+                    'You got this one wrong.'
+                  )}
+                </Text>
+              </View>
+              {!reviewed!.correct && reviewed!.correction ? (
+                <Text style={styles.correction}>
+                  Correct answer: <Text style={styles.correctionStrong}>{reviewed!.correction}</Text>
+                </Text>
+              ) : null}
+            </>
+          )}
+          <View style={styles.reviewButtons}>
+            <View style={styles.flex}>
+              <Button
+                testID="review-prev"
+                label="← Previous"
+                variant="secondary"
+                disabled={reviewIndex === 0}
+                onPress={() => setReviewIndex((i) => Math.max(0, (i ?? 0) - 1))}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Button
+                testID="review-next"
+                label={reviewIndex! >= lastReviewable ? (place.atEnd ? 'Done' : 'Back to quiz') : 'Next →'}
+                onPress={() => setReviewIndex((i) => (i === null || i >= lastReviewable ? null : i + 1))}
+              />
+            </View>
+          </View>
+        </View>
+      ) : place.atEnd ? (
+        <View testID="skipped-left" style={[styles.sheet, styles.reviewSheet]}>
+          <Text style={styles.sheetTitle}>
+            {skippedCount} skipped {skippedCount === 1 ? 'question' : 'questions'} left
+          </Text>
+          <Text style={styles.correction}>
+            {ref.kind === 'practice'
+              ? 'Go back and answer them, or finish now.'
+              : `Go back and answer ${skippedCount === 1 ? 'it' : 'them'} to pass this ${ref.kind === 'checkpoint' ? 'unit test' : 'lesson'}. If you finish now, it won't pass.`}
+          </Text>
+          <Button
+            testID="answer-skipped"
+            label="Go back and answer"
+            onPress={() => setReviewIndex(firstSkippedStep(place))}
+          />
+          <Button testID="finish-anyway" label="Finish anyway" variant="secondary" onPress={() => finish(place)} />
         </View>
       ) : null}
     </Screen>

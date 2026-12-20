@@ -45,6 +45,7 @@ export function initialState(now: number = Date.now()): ProgressState {
     starsSpent: 0,
     sessions: [],
     gameBest: {},
+    lessonPlaces: {},
   };
 }
 

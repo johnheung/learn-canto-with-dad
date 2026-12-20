@@ -184,4 +184,6 @@ export interface ProgressState {
   sessions: SessionLog[];
   /** Best Lantern Catch score per lesson id. */
   gameBest: Record<string, number>;
+  /** Question lessons in progress by lesson id, so she continues where she left off. */
+  lessonPlaces: Record<string, import('@/lib/lessonPlace').LessonPlace>;
 }

@@ -36,9 +36,19 @@ export default function PracticeScreen() {
           </Text>
           <Button
             testID="start-practice"
-            label={state.settings.learnMode === 'game' ? '🏮 Play practice game' : 'Start practice'}
-            disabled={!canPractice}
-            onPress={() => router.push(state.settings.learnMode === 'game' ? '/game/practice' : '/lesson/practice')}
+            label={
+              state.lessonPlaces?.practice
+                ? '▶ Continue practice'
+                : state.settings.learnMode === 'game'
+                  ? '🏮 Play practice game'
+                  : 'Start practice'
+            }
+            disabled={!canPractice && !state.lessonPlaces?.practice}
+            onPress={() =>
+              router.push(
+                state.lessonPlaces?.practice || state.settings.learnMode !== 'game' ? '/lesson/practice' : '/game/practice',
+              )
+            }
           />
         </View>
 
