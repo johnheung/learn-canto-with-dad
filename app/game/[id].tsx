@@ -17,6 +17,7 @@ import { seededRng } from '@/lib/engine/random';
 import { fallMs, LIVES, multiplier, planGame, pointsFor } from '@/lib/game';
 import { goToTab } from '@/lib/navigation';
 import { useSessionTimer } from '@/lib/sessionTimer';
+import { LessonClock } from '@/components/LessonClock';
 import { speak } from '@/lib/speech';
 import { confirm, feedbackHaptic } from '@/lib/ui';
 import { theme } from '@/lib/theme';
@@ -273,6 +274,7 @@ function LanternCatch({ id }: { id: string }) {
           <Ionicons name="close" size={30} color={theme.colors.textMuted} />
         </Pressable>
         <ProgressBar value={waveIndex / waves.length} color={theme.colors.accent} />
+        <LessonClock elapsedMs={timer.activeMs} />
         <Text style={styles.lives} testID="lives">
           {'♥'.repeat(Math.max(0, lives))}
           <Text style={styles.livesLost}>{'♥'.repeat(LIVES - Math.max(0, lives))}</Text>

@@ -14,6 +14,7 @@ import {
   recordAnswer,
   recordGameScore,
 } from '@/lib/progress';
+import { LessonPlace } from '@/lib/lessonPlace';
 import { addReward, claimReward, deleteReward, RewardDraft, updateReward } from '@/lib/rewards';
 
 interface ProgressContextValue {
@@ -41,6 +42,8 @@ interface ProgressContextValue {
   logSession: (session: Omit<SessionLog, 'id'>) => void;
   /** Returns whether the score is a new best for the lesson. */
   recordGameScore: (lessonId: string, score: number) => boolean;
+  /** Saves where a question lesson is up to; null clears it (finished or started over). */
+  setLessonPlace: (lessonId: string, place: LessonPlace | null) => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
@@ -143,6 +146,17 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     [apply],
   );
 
+  const setLessonPlace = useCallback(
+    (lessonId: string, place: LessonPlace | null) =>
+      apply((s) => {
+        const lessonPlaces = { ...(s.lessonPlaces ?? {}) };
+        if (place) lessonPlaces[lessonId] = place;
+        else delete lessonPlaces[lessonId];
+        return { ...s, lessonPlaces };
+      }),
+    [apply],
+  );
+
   const value = useMemo(
     () => ({
       state,
@@ -160,6 +174,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       claim,
       logSession: logSessionAction,
       recordGameScore: recordGameScoreAction,
+      setLessonPlace,
     }),
     [
       state,
@@ -177,6 +192,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       claim,
       logSessionAction,
       recordGameScoreAction,
+      setLessonPlace,
     ],
   );
 

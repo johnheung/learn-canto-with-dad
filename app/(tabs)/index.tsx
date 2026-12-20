@@ -32,7 +32,7 @@ import { theme } from '@/lib/theme';
 const OFFSETS = [0, 44, 70, 44, 0, -44, -70, -44];
 
 export default function LearnScreen() {
-  const { state } = useProgress();
+  const { state, setLessonPlace } = useProgress();
   const layout = useLayout();
   const [selected, setSelected] = useState<string | null>(null);
   // Bigger lesson circles on tablets.
@@ -93,6 +93,8 @@ export default function LearnScreen() {
           const passed = isCheckpoint && state.passedCheckpoints.includes(node.id);
           const done = isCheckpoint ? passed : crowns >= MAX_CROWNS;
           const skipped = !isCheckpoint && isLessonSkipped(state, node.id);
+          // A question lesson left part-way: she continues where she stopped.
+          const place = state.lessonPlaces?.[node.id];
           const color = !open
             ? theme.colors.locked
             : skipped
@@ -128,6 +130,13 @@ export default function LearnScreen() {
                     color="#FFFFFF"
                   />
                 </Pressable>
+                {place && open ? (
+                  <View style={styles.placeBadge} testID={`in-progress-${node.id}`}>
+                    <Text style={styles.skippedBadgeText}>
+                      ▶ In progress · {Math.min(place.index + 1, place.queue.length)}/{place.queue.length}
+                    </Text>
+                  </View>
+                ) : null}
                 {skipped ? (
                   <View style={styles.skippedBadge} testID={`skipped-${node.id}`}>
                     <Text style={styles.skippedBadgeText}>Skipped · not passed</Text>
@@ -171,11 +180,33 @@ export default function LearnScreen() {
                             ? "Some questions were skipped, so this lesson isn't passed. Do it again without skipping to pass it and unlock the unit test."
                             : `Level ${Math.min(crowns + 1, MAX_CROWNS)} of ${MAX_CROWNS}${crowns >= MAX_CROWNS ? ' · mastered' : ''}`}
                       </Text>
-                      <Button
-                        testID="start-lesson"
-                        label={`${gameMode && !isCheckpoint ? '🏮 Play' : 'Start'} +${isCheckpoint ? XP.checkpoint : XP.lesson} XP`}
-                        onPress={() => start(node.id, isCheckpoint)}
-                      />
+                      {place ? (
+                        <>
+                          <Button
+                            testID="continue-lesson"
+                            label={`▶ Continue from question ${Math.min(place.index + 1, place.queue.length)}`}
+                            onPress={() => {
+                              setSelected(null);
+                              router.push(`/lesson/${node.id}`);
+                            }}
+                          />
+                          <Button
+                            testID="start-over"
+                            label="Start over"
+                            variant="secondary"
+                            onPress={() => {
+                              setLessonPlace(node.id, null);
+                              start(node.id, isCheckpoint);
+                            }}
+                          />
+                        </>
+                      ) : (
+                        <Button
+                          testID="start-lesson"
+                          label={`${gameMode && !isCheckpoint ? '🏮 Play' : 'Start'} +${isCheckpoint ? XP.checkpoint : XP.lesson} XP`}
+                          onPress={() => start(node.id, isCheckpoint)}
+                        />
+                      )}
                     </>
                   )}
                 </View>
@@ -326,6 +357,13 @@ const styles = StyleSheet.create({
   nodeSkipped: {
     borderWidth: 3,
     borderColor: '#FFFFFF',
+  },
+  placeBadge: {
+    marginTop: 4,
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   skippedBadge: {
     marginTop: 4,
