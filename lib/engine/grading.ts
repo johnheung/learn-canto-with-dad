@@ -1,4 +1,4 @@
-import { Word } from '@/lib/types';
+import { ScriptMode, Word } from '@/lib/types';
 
 export const TONE_NAMES: Record<number, string> = {
   1: 'High level',
@@ -70,6 +70,7 @@ export function sentenceAnswerTokens(sentence: { english: string; alt?: string[]
   return [sentence.english, ...(sentence.alt ?? [])].map(englishTokens);
 }
 
-export function displayWord(word: Word): string {
-  return `${word.hanzi} (${word.jyutping})`;
+/** Cantonese for answers and corrections: Jyutping only when characters are off. */
+export function displayWord(word: { hanzi: string; jyutping: string }, script?: ScriptMode): string {
+  return script === 'romanised' ? word.jyutping : `${word.hanzi} (${word.jyutping})`;
 }

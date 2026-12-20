@@ -23,6 +23,8 @@ export default function CompleteScreen() {
     kind?: string;
     passed?: string;
     failed?: string;
+    /** Questions skipped; any means a lesson or unit test isn't passed. */
+    skipped?: string;
     stars?: string;
     sticker?: string;
     stickerNew?: string;
@@ -40,6 +42,9 @@ export default function CompleteScreen() {
   const now = Date.now();
   const failed = params.failed === '1';
   const checkpointFailed = params.kind === 'checkpoint' && params.passed === '0';
+  const skipped = Number(params.skipped ?? 0);
+  const lessonSkipped = params.kind === 'lesson' && params.passed === '0' && skipped > 0;
+  const skippedText = `You skipped ${skipped} ${skipped === 1 ? 'question' : 'questions'}`;
   const pop = useRef(new Animated.Value(0.6)).current;
 
   useEffect(() => {
@@ -60,6 +65,8 @@ export default function CompleteScreen() {
     ? 'Game over!'
     : failed
     ? 'Out of hearts'
+    : lessonSkipped
+      ? 'Not passed yet'
     : checkpointFailed
       ? 'So close!'
       : params.kind === 'checkpoint'
@@ -76,18 +83,38 @@ export default function CompleteScreen() {
         <Animated.View
           style={[
             styles.badge,
-            { backgroundColor: failed || checkpointFailed ? theme.colors.heart : theme.colors.accent, transform: [{ scale: pop }] },
+            {
+              backgroundColor: lessonSkipped
+                ? theme.colors.skipped
+                : failed || checkpointFailed
+                  ? theme.colors.heart
+                  : theme.colors.accent,
+              transform: [{ scale: pop }],
+            },
           ]}
         >
-          <Ionicons name={failed ? 'heart-dislike' : checkpointFailed ? 'refresh' : 'trophy'} size={64} color="#FFFFFF" />
+          <Ionicons
+            name={failed ? 'heart-dislike' : lessonSkipped ? 'play-skip-forward' : checkpointFailed ? 'refresh' : 'trophy'}
+            size={64}
+            color="#FFFFFF"
+          />
         </Animated.View>
         <Text style={styles.title} testID="complete-title">
           {title}
         </Text>
         {failed && !gameOver ? (
           <Text style={styles.detail}>Practise to earn hearts back, then try again.</Text>
+        ) : lessonSkipped ? (
+          <Text style={styles.detail} testID="skipped-detail">
+            {skippedText}, so this lesson isn't passed. You can go on to the next lesson, but the unit test stays locked
+            until you do this one again without skipping.
+          </Text>
         ) : checkpointFailed ? (
-          <Text style={styles.detail}>You need 80% to pass. Review the unit and try again.</Text>
+          <Text style={styles.detail}>
+            {skipped > 0
+              ? `${skippedText}. Every question has to be answered to pass. Try again without skipping.`
+              : 'You need 80% to pass. Review the unit and try again.'}
+          </Text>
         ) : null}
 
         {!failed && params.stars ? (

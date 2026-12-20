@@ -32,7 +32,9 @@ export function scriptForScore(score: number): ScriptMode {
   return 'characters';
 }
 
-export function resolveScript(preference: ScriptPreference, score: number): ScriptMode {
+/** With characters off, everything is Jyutping only, whatever the script preference. */
+export function resolveScript(preference: ScriptPreference, score: number, characters = true): ScriptMode {
+  if (!characters) return 'romanised';
   return preference === 'auto' ? scriptForScore(score) : preference;
 }
 

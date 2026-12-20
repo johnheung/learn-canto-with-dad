@@ -2,7 +2,8 @@ export type Level = 'beginner' | 'intermediate' | 'advanced';
 
 /** How Cantonese text is presented. `auto` lets the difficulty profile decide. */
 export type ScriptPreference = 'auto' | 'jyutping' | 'both' | 'characters';
-export type ScriptMode = 'jyutping' | 'both' | 'characters';
+/** `romanised`: Jyutping only, no Chinese characters at all (characters turned off). */
+export type ScriptMode = 'jyutping' | 'both' | 'characters' | 'romanised';
 
 export interface Word {
   id: string;
@@ -85,6 +86,8 @@ export interface WordProgress {
 export interface LessonProgress {
   crowns: number;
   bestAccuracy: number;
+  /** Played, but questions were skipped and it has never been passed. */
+  skipped?: boolean;
 }
 
 export interface Settings {
@@ -99,6 +102,8 @@ export interface Settings {
   learnMode: LearnMode;
   /** Include writing questions: typing Jyutping and building Cantonese sentences. */
   writing: boolean;
+  /** Show Chinese characters in questions. Off means Jyutping only. */
+  characters: boolean;
 }
 
 export type LearnMode = 'qa' | 'game';

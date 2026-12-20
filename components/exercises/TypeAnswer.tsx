@@ -5,13 +5,13 @@ import { jyutpingMatches } from '@/lib/engine/grading';
 import { useLayout } from '@/lib/layout';
 import { theme } from '@/lib/theme';
 
-export function TypeAnswer({ exercise, locked, onResult }: ExerciseProps<'type'>) {
+export function TypeAnswer({ exercise, script, locked, onResult }: ExerciseProps<'type'>) {
   const { scale } = useLayout();
   const [text, setText] = useState('');
   const { word, requireTones } = exercise;
 
   const check = () =>
-    onResult(jyutpingMatches(text, word.jyutping, requireTones), `${word.jyutping} (${word.hanzi})`, text.trim());
+    onResult(jyutpingMatches(text, word.jyutping, requireTones), script === 'romanised' ? word.jyutping : `${word.jyutping} (${word.hanzi})`, text.trim());
 
   return (
     <ExerciseFrame title="Type this in Jyutping" locked={locked} canCheck={text.trim().length > 0} onCheck={check}>

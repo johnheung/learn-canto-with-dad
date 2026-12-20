@@ -9,7 +9,7 @@ import { VoiceTip } from '@/components/VoiceTip';
 import { BuddyCard } from '@/components/BuddyCard';
 import { TodayCard } from '@/components/TodayCard';
 import { LearnModeToggle } from '@/components/LearnModeToggle';
-import { WritingToggle } from '@/components/WritingToggle';
+import { CharactersToggle, WritingToggle } from '@/components/LessonToggles';
 import { useProgress } from '@/lib/context/ProgressContext';
 import { checkpointId, units } from '@/lib/content';
 import { useLayout } from '@/lib/layout';
@@ -17,10 +17,12 @@ import {
   crownsFor,
   currentHearts,
   isCheckpointUnlocked,
+  isLessonSkipped,
   isLessonUnlocked,
   isUnitUnlocked,
   MAX_CROWNS,
   nextHeartIn,
+  skippedLessons,
   XP,
 } from '@/lib/progress';
 import { Unit } from '@/lib/types';
@@ -48,6 +50,9 @@ export default function LearnScreen() {
 
   const renderUnit = (unit: Unit) => {
     const unlocked = isUnitUnlocked(state, unit.index);
+    const skippedHere = skippedLessons(state, unit);
+    // Testing out through the previous unit's test isn't allowed while it has skipped lessons.
+    const prevHasSkips = unit.index > 0 && skippedLessons(state, units[unit.index - 1]).length > 0;
     const nodes = [
       ...unit.lessons.map((l, i) => ({ id: l.id, title: l.title, lessonIndex: i as number | null })),
       { id: checkpointId(unit), title: `${unit.title} checkpoint`, lessonIndex: null },
@@ -59,11 +64,18 @@ export default function LearnScreen() {
           <View style={styles.bannerText}>
             <Text style={styles.unitLabel}>Unit {unit.index + 1}</Text>
             <Text style={styles.unitTitle}>
-              {unit.title} <Text style={styles.unitHanzi}>{unit.hanziTitle}</Text>
+              {unit.title}
+              {state.settings.characters ? <Text style={styles.unitHanzi}> {unit.hanziTitle}</Text> : null}
             </Text>
             <Text style={styles.unitDesc}>{unit.description}</Text>
+            {skippedHere.length > 0 ? (
+              <Text style={styles.unitWarning} testID={`unit-skipped-${unit.id}`}>
+                ⚠ {skippedHere.length} {skippedHere.length === 1 ? 'lesson has' : 'lessons have'} skipped questions.
+                Redo {skippedHere.length === 1 ? 'it' : 'them'} to finish this unit.
+              </Text>
+            ) : null}
           </View>
-          {!unlocked && unit.index > 0 ? (
+          {!unlocked && unit.index > 0 && !prevHasSkips ? (
             <Pressable
               testID={`jump-${unit.id}`}
               style={styles.jump}
@@ -80,7 +92,14 @@ export default function LearnScreen() {
           const crowns = isCheckpoint ? 0 : crownsFor(state, node.id);
           const passed = isCheckpoint && state.passedCheckpoints.includes(node.id);
           const done = isCheckpoint ? passed : crowns >= MAX_CROWNS;
-          const color = !open ? theme.colors.locked : done ? theme.colors.accent : unit.color;
+          const skipped = !isCheckpoint && isLessonSkipped(state, node.id);
+          const color = !open
+            ? theme.colors.locked
+            : skipped
+              ? theme.colors.skipped
+              : done
+                ? theme.colors.accent
+                : unit.color;
           const isSelected = selected === node.id;
 
           return (
@@ -99,15 +118,21 @@ export default function LearnScreen() {
                       backgroundColor: color,
                       borderBottomColor: 'rgba(0,0,0,0.3)',
                     },
+                    skipped && styles.nodeSkipped,
                     pressed && styles.nodePressed,
                   ]}
                 >
                   <Ionicons
-                    name={!open ? 'lock-closed' : isCheckpoint ? 'trophy' : done ? 'checkmark' : 'star'}
+                    name={!open ? 'lock-closed' : isCheckpoint ? 'trophy' : skipped ? 'alert' : done ? 'checkmark' : 'star'}
                     size={Math.round(30 * layout.scale)}
                     color="#FFFFFF"
                   />
                 </Pressable>
+                {skipped ? (
+                  <View style={styles.skippedBadge} testID={`skipped-${node.id}`}>
+                    <Text style={styles.skippedBadgeText}>Skipped · not passed</Text>
+                  </View>
+                ) : null}
                 {!isCheckpoint && crowns > 0 ? (
                   <View style={styles.crowns}>
                     <Ionicons name="ribbon" size={12} color={theme.colors.accent} />
@@ -121,7 +146,11 @@ export default function LearnScreen() {
                   <Text style={styles.popTitle}>{node.title}</Text>
                   {!open ? (
                     <Text style={styles.popDetail}>
-                      {isCheckpoint ? 'Finish every lesson in this unit first.' : 'Finish the lesson before this one first.'}
+                      {isCheckpoint
+                        ? skippedHere.length > 0
+                          ? `Redo without skipping first: ${skippedHere.map((l) => l.title).join(', ')}.`
+                          : 'Finish every lesson in this unit first.'
+                        : 'Finish the lesson before this one first.'}
                     </Text>
                   ) : outOfHearts && (isCheckpoint || !gameMode) ? (
                     <>
@@ -138,7 +167,9 @@ export default function LearnScreen() {
                           ? passed
                             ? 'Passed! Retake it any time.'
                             : `Score 80% to unlock the next unit.${gameMode ? ' Unit tests are always questions.' : ''}`
-                          : `Level ${Math.min(crowns + 1, MAX_CROWNS)} of ${MAX_CROWNS}${crowns >= MAX_CROWNS ? ' · mastered' : ''}`}
+                          : skipped
+                            ? "Some questions were skipped, so this lesson isn't passed. Do it again without skipping to pass it and unlock the unit test."
+                            : `Level ${Math.min(crowns + 1, MAX_CROWNS)} of ${MAX_CROWNS}${crowns >= MAX_CROWNS ? ' · mastered' : ''}`}
                       </Text>
                       <Button
                         testID="start-lesson"
@@ -163,7 +194,10 @@ export default function LearnScreen() {
         <HeaderStats />
         <View style={styles.toggle}>
           <LearnModeToggle />
-          {gameMode ? null : <WritingToggle />}
+          <View style={styles.pills}>
+            {gameMode ? null : <WritingToggle />}
+            <CharactersToggle />
+          </View>
         </View>
         <View style={styles.columns}>
           <ScrollView style={styles.sidebar} contentContainerStyle={styles.sidebarContent}>
@@ -184,7 +218,10 @@ export default function LearnScreen() {
       <HeaderStats />
       <View style={styles.toggle}>
         <LearnModeToggle />
-        {gameMode ? null : <WritingToggle />}
+        <View style={styles.pills}>
+          {gameMode ? null : <WritingToggle />}
+          <CharactersToggle />
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.path}>
         <VoiceTip />
@@ -196,6 +233,13 @@ export default function LearnScreen() {
 }
 
 const styles = StyleSheet.create({
+  pills: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: theme.spacing(2),
+    marginTop: theme.spacing(2),
+  },
   toggle: {
     paddingHorizontal: theme.spacing(4),
     paddingTop: theme.spacing(3),
@@ -278,6 +322,32 @@ const styles = StyleSheet.create({
   nodePressed: {
     borderBottomWidth: 2,
     transform: [{ translateY: 4 }],
+  },
+  nodeSkipped: {
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+  },
+  skippedBadge: {
+    marginTop: 4,
+    backgroundColor: theme.colors.skipped,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  skippedBadgeText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 11,
+  },
+  unitWarning: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    marginTop: 6,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignSelf: 'flex-start',
   },
   crowns: {
     flexDirection: 'row',

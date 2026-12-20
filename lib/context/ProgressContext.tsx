@@ -30,6 +30,7 @@ interface ProgressContextValue {
     correct: number;
     total: number;
     mistakes: number;
+    skipped?: number;
   }) => CompletionResult;
   reset: () => Promise<void>;
   adoptMascot: (species: MascotSpecies, name: string) => void;

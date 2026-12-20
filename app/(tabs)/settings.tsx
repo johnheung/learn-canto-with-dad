@@ -70,7 +70,11 @@ export default function SettingsScreen() {
 
         <Section
           title="Script"
-          detail="Auto starts with Jyutping, then moves to characters as you improve. In characters mode, tap a word to see its Jyutping."
+          detail={
+            settings.characters
+              ? 'Auto starts with Jyutping, then moves to characters as you improve. In characters mode, tap a word to see its Jyutping.'
+              : 'Chinese characters are turned off (Lesson options below), so questions show Jyutping only.'
+          }
         >
           <Segmented
             testIDPrefix="script"
@@ -110,6 +114,9 @@ export default function SettingsScreen() {
           </Row>
           <Row label="Writing questions" detail="Typing Jyutping and building Cantonese sentences. Off means only reading, listening and tapping questions.">
             <Switch testID="writing-switch" value={settings.writing} onValueChange={(writing) => updateSettings({ writing })} />
+          </Row>
+          <Row label="Chinese characters" detail="Show characters in questions. Off means Jyutping only, for learners who haven't learnt characters.">
+            <Switch testID="characters-switch" value={settings.characters} onValueChange={(characters) => updateSettings({ characters })} />
           </Row>
           <Row label="Hearts" detail="Lose a heart for each mistake. Off means unlimited mistakes.">
             <Switch value={settings.hearts} onValueChange={(hearts) => updateSettings({ hearts })} />

@@ -28,7 +28,7 @@ export const DAILY_GOALS = [
 export function initialState(now: number = Date.now()): ProgressState {
   return {
     onboarded: false,
-    settings: { level: 'beginner', script: 'auto', sound: true, hearts: false, dailyGoal: 20, voiceTipDismissed: false, learnMode: 'qa', writing: true },
+    settings: { level: 'beginner', script: 'auto', sound: true, hearts: false, dailyGoal: 20, voiceTipDismissed: false, learnMode: 'qa', writing: true, characters: true },
     lessons: {},
     unlockedUnitIndex: 0,
     passedCheckpoints: [],
@@ -169,12 +169,22 @@ export interface CompletionResult {
 
 export function completeLesson(
   state: ProgressState,
-  args: { kind: CompletionKind; id: string; unitIndex?: number; correct: number; total: number; mistakes: number },
+  args: {
+    kind: CompletionKind;
+    id: string;
+    unitIndex?: number;
+    correct: number;
+    total: number;
+    mistakes: number;
+    /** Questions left unanswered. Any skip means the lesson or unit test isn't passed. */
+    skipped?: number;
+  },
   now: number,
   unitCount: number,
   rng: Rng = Math.random,
 ): CompletionResult {
   const accuracy = args.total > 0 ? args.correct / args.total : 0;
+  const skipped = (args.skipped ?? 0) > 0;
   let next = state;
   let xpEarned = 0;
   let passed = true;
@@ -182,17 +192,22 @@ export function completeLesson(
 
   if (args.kind === 'lesson') {
     const prev = state.lessons[args.id] ?? { crowns: 0, bestAccuracy: 0 };
+    // A skipped question means no pass: no level-up, and a lesson never passed is marked
+    // so the map can flag it. The next lesson still opens, but the unit test doesn't.
+    passed = !skipped;
     next = {
       ...next,
       lessons: {
         ...next.lessons,
-        [args.id]: { crowns: Math.min(MAX_CROWNS, prev.crowns + 1), bestAccuracy: Math.max(prev.bestAccuracy, accuracy) },
+        [args.id]: passed
+          ? { crowns: Math.min(MAX_CROWNS, prev.crowns + 1), bestAccuracy: Math.max(prev.bestAccuracy, accuracy) }
+          : { ...prev, skipped: prev.crowns === 0 },
       },
     };
-    xpEarned = XP.lesson + (args.mistakes === 0 ? XP.perfectBonus : 0);
+    xpEarned = XP.lesson + (args.mistakes === 0 && passed ? XP.perfectBonus : 0);
     starsEarned = starsForAccuracy(accuracy);
   } else if (args.kind === 'checkpoint') {
-    passed = accuracy >= CHECKPOINT_PASS;
+    passed = accuracy >= CHECKPOINT_PASS && !skipped;
     if (passed && args.unitIndex !== undefined) {
       next = {
         ...next,
@@ -231,7 +246,7 @@ export function completeLesson(
     ...next,
     totals: {
       stars: next.totals.stars + starsEarned,
-      lessons: next.totals.lessons + 1,
+      lessons: next.totals.lessons + (args.kind === 'lesson' && !passed ? 0 : 1),
       checkpoints: next.totals.checkpoints + (args.kind === 'checkpoint' && passed ? 1 : 0),
     },
   };
@@ -268,11 +283,25 @@ export function crownsFor(state: ProgressState, lessonId: string): number {
 export function isLessonUnlocked(state: ProgressState, unit: Unit, lessonIndex: number): boolean {
   if (!isUnitUnlocked(state, unit.index)) return false;
   if (lessonIndex === 0 || unit.index < state.unlockedUnitIndex) return true;
-  return crownsFor(state, unit.lessons[lessonIndex - 1].id) > 0;
+  // A lesson played with skips still opens the next one.
+  const prev = state.lessons[unit.lessons[lessonIndex - 1].id];
+  return (prev?.crowns ?? 0) > 0 || !!prev?.skipped;
+}
+
+/** Played with skipped questions and not passed since. */
+export function isLessonSkipped(state: ProgressState, lessonId: string): boolean {
+  return !!state.lessons[lessonId]?.skipped && crownsFor(state, lessonId) === 0;
+}
+
+/** Lessons in the unit with skipped questions; they keep its unit test locked. */
+export function skippedLessons(state: ProgressState, unit: Unit) {
+  return unit.lessons.filter((l) => isLessonSkipped(state, l.id));
 }
 
 export function isCheckpointUnlocked(state: ProgressState, unit: Unit): boolean {
   if (!isUnitUnlocked(state, unit.index)) return false;
+  // Skipped questions must be made up before the unit can be completed.
+  if (skippedLessons(state, unit).length > 0) return false;
   return unit.index < state.unlockedUnitIndex || unit.lessons.every((l) => crownsFor(state, l.id) > 0);
 }
 

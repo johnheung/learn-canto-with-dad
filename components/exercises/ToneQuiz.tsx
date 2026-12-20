@@ -4,7 +4,7 @@ import { CantoText } from '@/components/CantoText';
 import { OptionCard } from '@/components/OptionCard';
 import { SpeakerButton } from '@/components/SpeakerButton';
 import { ExerciseFrame, ExerciseProps } from '@/components/exercises/ExerciseFrame';
-import { syllables, TONE_NAMES } from '@/lib/engine/grading';
+import { stripTone, syllables, TONE_NAMES } from '@/lib/engine/grading';
 import { tapHaptic } from '@/lib/ui';
 import { theme } from '@/lib/theme';
 
@@ -12,7 +12,8 @@ export function ToneQuiz({ exercise, script, sound, locked, onResult }: Exercise
   const [selected, setSelected] = useState<number | null>(null);
   const { word, syllableIndex, answer } = exercise;
   const syl = syllables(word.jyutping);
-  const hanziChar = [...word.hanzi][syllableIndex] ?? word.hanzi;
+  // Without characters, name the syllable by its Jyutping (tone hidden).
+  const target = script === 'romanised' ? `${stripTone(syl[syllableIndex])}?` : ([...word.hanzi][syllableIndex] ?? word.hanzi);
 
   const stateOf = (tone: number) => {
     if (locked && tone === answer) return 'correct';
@@ -22,7 +23,7 @@ export function ToneQuiz({ exercise, script, sound, locked, onResult }: Exercise
 
   return (
     <ExerciseFrame
-      title={syl.length > 1 ? `Which tone is “${hanziChar}”?` : 'Which tone is this?'}
+      title={syl.length > 1 ? `Which tone is “${target}”?` : 'Which tone is this?'}
       locked={locked}
       canCheck={selected !== null}
       onCheck={() =>

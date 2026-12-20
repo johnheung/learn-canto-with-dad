@@ -8,6 +8,7 @@ import {
   HEART_REFILL_MS,
   initialState,
   isCheckpointUnlocked,
+  isLessonSkipped,
   isLessonUnlocked,
   isUnitUnlocked,
   loseHeart,
@@ -81,3 +82,55 @@ describe('progress', () => {
     expect(currentHearts(s, T0 + 10 * HEART_REFILL_MS)).toBe(MAX_HEARTS);
   });
 });
+
+describe('skipped questions', () => {
+  const unit = units[0];
+  const done = (s: ReturnType<typeof initialState>, id: string, skipped = 0) =>
+    completeLesson(s, { kind: 'lesson', id, unitIndex: 0, correct: 8, total: 10, mistakes: 2, skipped }, T0, units.length);
+
+  it("don't pass the lesson, but open the next one and keep the unit test locked", () => {
+    let s = initialState(T0);
+    const r = done(s, unit.lessons[0].id, 2);
+    expect(r.passed).toBe(false);
+    s = r.state;
+    expect(s.lessons[unit.lessons[0].id].crowns).toBe(0);
+    expect(isLessonSkipped(s, unit.lessons[0].id)).toBe(true);
+    expect(s.totals.lessons).toBe(0);
+    expect(isLessonUnlocked(s, unit, 1)).toBe(true);
+
+    for (const l of unit.lessons.slice(1)) s = done(s, l.id).state;
+    expect(isCheckpointUnlocked(s, unit)).toBe(false);
+
+    // Redone without skipping: passed, and the unit test opens.
+    s = done(s, unit.lessons[0].id).state;
+    expect(isLessonSkipped(s, unit.lessons[0].id)).toBe(false);
+    expect(s.lessons[unit.lessons[0].id].crowns).toBe(1);
+    expect(isCheckpointUnlocked(s, unit)).toBe(true);
+  });
+
+  it('keep an earlier pass on a lesson replayed with skips', () => {
+    let s = done(initialState(T0), unit.lessons[0].id).state;
+    s = done(s, unit.lessons[0].id, 1).state;
+    expect(s.lessons[unit.lessons[0].id].crowns).toBe(1);
+    expect(isLessonSkipped(s, unit.lessons[0].id)).toBe(false);
+  });
+
+  it('fail a unit test even with a high score', () => {
+    const r = completeLesson(
+      initialState(T0),
+      { kind: 'checkpoint', id: 'u1-checkpoint', unitIndex: 0, correct: 9, total: 10, mistakes: 0, skipped: 1 },
+      T0,
+      units.length,
+    );
+    expect(r.passed).toBe(false);
+    expect(r.state.passedCheckpoints).not.toContain('u1-checkpoint');
+  });
+
+  it('lock the unit test of a unit the learner skipped ahead to', () => {
+    let s = completeOnboarding(initialState(T0), 'intermediate', 20);
+    expect(isCheckpointUnlocked(s, units[0])).toBe(true);
+    s = done(s, units[0].lessons[2].id, 1).state;
+    expect(isCheckpointUnlocked(s, units[0])).toBe(false);
+  });
+});
+
