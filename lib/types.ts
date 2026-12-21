@@ -5,6 +5,9 @@ export type ScriptPreference = 'auto' | 'jyutping' | 'both' | 'characters';
 /** `romanised`: Jyutping only, no Chinese characters at all (characters turned off). */
 export type ScriptMode = 'jyutping' | 'both' | 'characters' | 'romanised';
 
+/** Everyday Cantonese, or the politer words used with elders and at work. */
+export type SpeechStyle = 'casual' | 'formal';
+
 export interface Word {
   id: string;
   hanzi: string;
@@ -81,6 +84,8 @@ export interface WordProgress {
   due: number;
   seen: number;
   correct: number;
+  /** Styles the word has been answered in; missing means casual only (saved before styles existed). */
+  styles?: SpeechStyle[];
 }
 
 export interface LessonProgress {
@@ -104,6 +109,8 @@ export interface Settings {
   writing: boolean;
   /** Show Chinese characters in questions. Off means Jyutping only. */
   characters: boolean;
+  /** Casual or formal words, sentences and translations. */
+  style: SpeechStyle;
 }
 
 export type LearnMode = 'qa' | 'game';

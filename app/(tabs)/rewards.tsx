@@ -5,7 +5,7 @@ import { RewardCard } from '@/components/RewardCard';
 import { HeaderStats } from '@/components/HeaderStats';
 import { PinPrompt } from '@/components/PinPrompt';
 import { useProgress } from '@/lib/context/ProgressContext';
-import { units } from '@/lib/content';
+import { courses } from '@/lib/content';
 import { useLayout } from '@/lib/layout';
 import { rewardProgress, rewardStatus } from '@/lib/rewards';
 import { starBalance } from '@/lib/progress';
@@ -91,7 +91,7 @@ export default function RewardsScreen() {
         Every lesson earns a sticker. Fill a page for {PAGE_BONUS_STARS} bonus stars. Tap a sticker to hear it.
       </Text>
       {STICKER_PAGES.map((page) => {
-        const unit = units.find((u) => u.id === page.unitId)!;
+        const unit = courses[state.settings.style].units.find((u) => u.id === page.unitId)!;
         const complete = isPageComplete(state, page);
         return (
           <View key={page.unitId} style={[styles.page, complete && styles.pageComplete]}>
@@ -102,7 +102,7 @@ export default function RewardsScreen() {
             <View style={styles.stickers}>
               {page.stickers.map((st) => {
                 const have = (state.stickers[st.wordId] ?? 0) > 0;
-                const word = stickerWord(st);
+                const word = stickerWord(st, state.settings.style);
                 return (
                   <Pressable
                     key={st.wordId}

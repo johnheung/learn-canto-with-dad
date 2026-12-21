@@ -1,5 +1,7 @@
-import { Level, ProgressState, SessionLog, Unit } from '@/lib/types';
+import { LessonPlace } from '@/lib/lessonPlace';
+import { Level, ProgressState, SessionLog, SpeechStyle, Unit, WordProgress } from '@/lib/types';
 import { units } from '@/lib/content';
+import { hasFormalVersion } from '@/lib/content/formal';
 import { LEVEL_START_UNIT } from '@/lib/engine/difficulty';
 import { Rng } from '@/lib/engine/random';
 import { reviewWord } from '@/lib/engine/srs';
@@ -28,7 +30,7 @@ export const DAILY_GOALS = [
 export function initialState(now: number = Date.now()): ProgressState {
   return {
     onboarded: false,
-    settings: { level: 'beginner', script: 'auto', sound: true, hearts: false, dailyGoal: 20, voiceTipDismissed: false, learnMode: 'qa', writing: true, characters: true },
+    settings: { level: 'beginner', script: 'auto', sound: true, hearts: false, dailyGoal: 20, voiceTipDismissed: false, learnMode: 'qa', writing: true, characters: true, style: 'casual' },
     lessons: {},
     unlockedUnitIndex: 0,
     passedCheckpoints: [],
@@ -107,8 +109,34 @@ export function gainHeart(state: ProgressState, now: number): ProgressState {
 
 export function recordAnswer(state: ProgressState, wordIds: string[], correct: boolean, now: number): ProgressState {
   const words = { ...state.words };
-  for (const id of wordIds) words[id] = reviewWord(words[id], correct, now);
+  const { style } = state.settings;
+  for (const id of wordIds) {
+    const styles = seenStyles(words[id]);
+    words[id] = {
+      ...reviewWord(words[id], correct, now),
+      styles: styles.includes(style) ? styles : [...styles, style],
+    };
+  }
   return { ...state, words };
+}
+
+function seenStyles(progress: WordProgress | undefined): SpeechStyle[] {
+  return progress ? (progress.styles ?? ['casual']) : [];
+}
+
+/** Never answered in the current style. 父親 is still new to someone who only knows 爸爸. */
+export function isNewWord(state: ProgressState, wordId: string): boolean {
+  const styles = seenStyles(state.words[wordId]);
+  return hasFormalVersion(wordId) ? !styles.includes(state.settings.style) : styles.length === 0;
+}
+
+/**
+ * The saved place in a question lesson, if it was started in the current style. A lesson
+ * left part-way in the other style is kept, and can be continued after switching back.
+ */
+export function savedPlace(state: ProgressState, lessonId: string): LessonPlace | undefined {
+  const place = state.lessonPlaces?.[lessonId];
+  return place && (place.style ?? 'casual') === state.settings.style ? place : undefined;
 }
 
 function addXp(state: ProgressState, xp: number, now: number): ProgressState {

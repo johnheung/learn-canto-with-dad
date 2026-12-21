@@ -32,6 +32,7 @@ A mobile app for learning Cantonese a few minutes a day. It's built with Expo (R
   - Unit tests are always questions.
 - **Writing on/off**: a **✍️ Writing** button on the Learn screen (also in Settings → Lesson options) turns typing Jyutping and building Cantonese sentences on or off. When off, lessons use only reading, listening and tapping questions.
 - **Characters on/off**: a **字 Characters** button on the Learn screen (also in Settings → Lesson options). Off shows Jyutping only, with no Chinese characters, in every question, answer, word bank and game lantern, for learners who haven't learnt characters.
+- **Casual or formal**: a **👋 Words: Casual / 🎩 Words: Formal** button on the Learn screen (also in Settings) switches the words, sentences and translations in every lesson, game, practice and unit test. Formal is polite *spoken* Cantonese (爸爸 → 父親, 廁所 → 洗手間), not written Chinese. Words with no politer version stay the same. Progress is shared between the two, and a word she has only met in one style is introduced as new in the other. A lesson left part-way can be continued in the style it was started in.
 - **Skip**: every question has a **Skip** button. Tap **←** to go back to a skipped question and answer it any time; at the end of the lesson, any still unanswered are listed with **Go back and answer** or **Finish anyway**. A lesson finished with skips isn't passed: no level-up, and it's marked orange with **Skipped · not passed** on the map. The next lesson still opens, but the unit test stays locked (and **Jump here?** past that unit is hidden) until the lesson is redone without skipping. A unit test finished with any skip doesn't pass.
 - **Saved place**: a question lesson is saved after every answer. Leaving it (✕, back, or closing the app) keeps her place; the map shows **▶ In progress** with **Continue** or **Start over**.
 - **Lesson clock**: a small running timer in lessons and the game shows how long the current one has been going, including time from earlier sittings of a resumed lesson.
@@ -107,7 +108,7 @@ lib/dashboard.ts     Session time totals and per-day stats for the dashboard
 __tests__/           Jest tests: engine, progress rules, rewards, stickers, buddy and every exercise component
 ```
 
-To add content, add words or sentences in `lib/content/course.ts`. In a sentence, separate the tokens with `|` in both the characters and the Jyutping. Each token's Jyutping needs one syllable per character, and the tests check this.
+To add content, add words or sentences in `lib/content/course.ts`. In a sentence, separate the tokens with `|` in both the characters and the Jyutping. Each token's Jyutping needs one syllable per character, and the tests check this. If it has a politer version, add that to `lib/content/formal.ts` under the casual word or sentence.
 
 ## Content note
 

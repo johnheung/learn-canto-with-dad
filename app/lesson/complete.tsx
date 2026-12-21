@@ -52,7 +52,7 @@ export default function CompleteScreen() {
   }, [pop]);
 
   const sticker = STICKER_PAGES.flatMap((p) => p.stickers).find((s) => s.wordId === params.sticker);
-  const stickerInfo = sticker ? stickerWord(sticker) : undefined;
+  const stickerInfo = sticker ? stickerWord(sticker, state.settings.style) : undefined;
   const pageUnit = params.page ? units.find((u) => u.id === params.page) : undefined;
   const grewTo = params.stage !== undefined ? STAGES[Number(params.stage)] : undefined;
   const rewardsReady = readyRewardCount(state, now);

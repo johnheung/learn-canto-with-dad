@@ -40,7 +40,7 @@ export default function GameScreen() {
 
 function LanternCatch({ id }: { id: string }) {
   const { state, answer, complete, logSession, recordGameScore } = useProgress();
-  const ref = useMemo(() => resolveLesson(id), [id]);
+  const ref = useMemo(() => resolveLesson(id, state.settings.style), [id, state.settings.style]);
   const [plan] = useState(() => (ref ? planGame(state, ref, seededRng(Date.now()), Date.now()) : null));
   const timer = useSessionTimer();
 

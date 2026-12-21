@@ -1,4 +1,4 @@
-import { ProgressState, Word } from '@/lib/types';
+import { ProgressState, SpeechStyle, Word } from '@/lib/types';
 import { getWord, units } from '@/lib/content';
 import { Rng } from '@/lib/engine/random';
 
@@ -35,8 +35,8 @@ function s(...entries: string[]): Sticker[] {
 /** Bonus stars for filling a page. */
 export const PAGE_BONUS_STARS = 5;
 
-export function stickerWord(sticker: Sticker): Word {
-  return getWord(sticker.wordId)!;
+export function stickerWord(sticker: Sticker, style: SpeechStyle): Word {
+  return getWord(sticker.wordId, style)!;
 }
 
 export function pageFor(unitId: string): StickerPage | undefined {
