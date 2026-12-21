@@ -1,10 +1,10 @@
 import { Exercise, ProgressState, Sentence, Word } from '@/lib/types';
-import { allSentences, allWords, contentBefore, getWord, LessonRef } from '@/lib/content';
+import { contentBefore, courses, getWord, LessonRef } from '@/lib/content';
 import { buildProfile, difficultyScore } from '@/lib/engine/difficulty';
 import { generateLesson, sentenceHasWord } from '@/lib/engine/generateLesson';
 import { Rng, shuffle } from '@/lib/engine/random';
 import { wordsToReview } from '@/lib/engine/srs';
-import { crownsFor } from '@/lib/progress';
+import { crownsFor, isNewWord } from '@/lib/progress';
 
 export interface LessonPlan {
   exercises: Exercise[];
@@ -27,19 +27,20 @@ function pickReview(state: ProgressState, candidates: Word[], count: number, rng
 }
 
 export function planLesson(state: ProgressState, ref: LessonRef, rng: Rng, now: number): LessonPlan {
-  const level = state.settings.level;
+  const { level, style } = state.settings;
+  const { words: allWords, sentences: allSentences } = courses[style];
 
   if (ref.kind === 'lesson') {
     const score = difficultyScore(level, ref.unit.index, crownsFor(state, ref.lesson.id));
     const profile = buildProfile(score, state.settings.writing);
-    const before = contentBefore(ref.unit.index, ref.lessonIndex);
+    const before = contentBefore(ref.unit.index, ref.lessonIndex, style);
     const reviewWords = pickReview(state, before.words, profile.reviewWords, rng);
     const exercises = generateLesson({
       focusWords: ref.lesson.words,
       focusSentences: ref.lesson.sentences,
       reviewWords,
       reviewSentences: profile.score >= 3 ? sentencesUsing(reviewWords, before.sentences).slice(0, 2) : [],
-      newWordIds: new Set(ref.lesson.words.filter((w) => !state.words[w.id]).map((w) => w.id)),
+      newWordIds: new Set(ref.lesson.words.filter((w) => isNewWord(state, w.id)).map((w) => w.id)),
       wordPool: allWords,
       sentencePool: allSentences,
       profile,
@@ -53,7 +54,7 @@ export function planLesson(state: ProgressState, ref: LessonRef, rng: Rng, now: 
     const score = Math.min(10, difficultyScore(level, ref.unit.index, 1) + 1);
     const profile = buildProfile(score, state.settings.writing);
     const focusWords = ref.unit.lessons.flatMap((l) => l.words);
-    const before = contentBefore(ref.unit.index, 0);
+    const before = contentBefore(ref.unit.index, 0, style);
     const exercises = generateLesson({
       focusWords,
       focusSentences: ref.unit.lessons.flatMap((l) => l.sentences),
@@ -68,7 +69,7 @@ export function planLesson(state: ProgressState, ref: LessonRef, rng: Rng, now: 
   }
 
   const ids = wordsToReview(state.words, now, 8);
-  const words = ids.map(getWord).filter((w): w is Word => !!w);
+  const words = ids.map((id) => getWord(id, style)).filter((w): w is Word => !!w);
   const score = difficultyScore(level, state.unlockedUnitIndex, 0);
   if (words.length < MIN_PRACTICE_WORDS) return { exercises: [], score };
   const profile = buildProfile(score, state.settings.writing);

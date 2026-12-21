@@ -15,7 +15,7 @@ import { resolveLesson } from '@/lib/content';
 import { resolveScript } from '@/lib/engine/difficulty';
 import { planLesson, MIN_PRACTICE_WORDS } from '@/lib/engine/plan';
 import { seededRng } from '@/lib/engine/random';
-import { currentHearts } from '@/lib/progress';
+import { currentHearts, savedPlace } from '@/lib/progress';
 import { useSessionTimer } from '@/lib/sessionTimer';
 import {
   advance,
@@ -50,7 +50,7 @@ export default function LessonScreen() {
 
 function LessonRunner({ id }: { id: string }) {
   const { state, answer, loseHeart, complete, logSession, setLessonPlace } = useProgress();
-  const ref = useMemo(() => resolveLesson(id), [id]);
+  const ref = useMemo(() => resolveLesson(id, state.settings.style), [id, state.settings.style]);
   const timer = useSessionTimer();
   const logged = useRef(false);
   /** Set once the lesson ends, so nothing saves its place again. */
@@ -59,10 +59,10 @@ function LessonRunner({ id }: { id: string }) {
   // Continue a saved lesson, else plan once on mount; later progress updates must not reshuffle it.
   const [place, setPlace] = useState<LessonPlace | null>(() => {
     if (!ref) return null;
-    const saved = state.lessonPlaces?.[id];
+    const saved = savedPlace(state, id);
     if (saved && saved.queue?.length) return saved;
     const plan = planLesson(state, ref, seededRng(Date.now()), Date.now());
-    return newPlace(plan.exercises, plan.score);
+    return newPlace(plan.exercises, plan.score, state.settings.style);
   });
   const [feedback, setFeedback] = useState<{ correct: boolean; correction?: string; praise: string; late?: boolean } | null>(
     null,

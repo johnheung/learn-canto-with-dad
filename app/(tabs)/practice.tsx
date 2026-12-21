@@ -10,17 +10,18 @@ import { useProgress } from '@/lib/context/ProgressContext';
 import { getWord } from '@/lib/content';
 import { MIN_PRACTICE_WORDS } from '@/lib/engine/plan';
 import { dueCount, strength } from '@/lib/engine/srs';
-import { XP } from '@/lib/progress';
+import { savedPlace, XP } from '@/lib/progress';
 import { theme } from '@/lib/theme';
 
 export default function PracticeScreen() {
   const { state } = useProgress();
   const now = Date.now();
   const learned = Object.keys(state.words)
-    .map((id) => ({ word: getWord(id), progress: state.words[id] }))
+    .map((id) => ({ word: getWord(id, state.settings.style), progress: state.words[id] }))
     .filter((x) => x.word)
     .sort((a, b) => a.progress.box - b.progress.box);
   const due = dueCount(state.words, now);
+  const inProgress = savedPlace(state, 'practice');
   const canPractice = learned.length >= MIN_PRACTICE_WORDS;
 
   return (
@@ -37,16 +38,16 @@ export default function PracticeScreen() {
           <Button
             testID="start-practice"
             label={
-              state.lessonPlaces?.practice
+              inProgress
                 ? '▶ Continue practice'
                 : state.settings.learnMode === 'game'
                   ? '🏮 Play practice game'
                   : 'Start practice'
             }
-            disabled={!canPractice && !state.lessonPlaces?.practice}
+            disabled={!canPractice && !inProgress}
             onPress={() =>
               router.push(
-                state.lessonPlaces?.practice || state.settings.learnMode !== 'game' ? '/lesson/practice' : '/game/practice',
+                inProgress || state.settings.learnMode !== 'game' ? '/lesson/practice' : '/game/practice',
               )
             }
           />

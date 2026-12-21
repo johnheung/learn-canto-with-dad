@@ -40,6 +40,27 @@ export function CharactersToggle() {
   return <SettingPill setting="characters" label="字 Characters" testID="characters-toggle" />;
 }
 
+/** Switches every lesson between casual and formal (polite) Cantonese. */
+export function StyleToggle() {
+  const { state, updateSettings } = useProgress();
+  const formal = state.settings.style === 'formal';
+  return (
+    <Pressable
+      testID="style-toggle"
+      accessibilityRole="button"
+      accessibilityLabel={`Words: ${formal ? 'Formal' : 'Casual'}`}
+      accessibilityHint={`Switches to ${formal ? 'casual' : 'formal'} words`}
+      onPress={() => {
+        tapHaptic();
+        updateSettings({ style: formal ? 'casual' : 'formal' });
+      }}
+      style={[styles.pill, styles.pillOn]}
+    >
+      <Text style={[styles.label, styles.labelOn]}>{formal ? '🎩 Words: Formal' : '👋 Words: Casual'}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   pill: {
     paddingVertical: theme.spacing(1.5),

@@ -1,4 +1,4 @@
-import { Exercise } from '@/lib/types';
+import { Exercise, SpeechStyle } from '@/lib/types';
 
 /** An answered (or skipped) question, kept so she can look back at it. */
 export interface Step {
@@ -30,9 +30,11 @@ export interface LessonPlace {
   atEnd: boolean;
   /** Time spent before this sitting, for the lesson clock. */
   elapsedMs: number;
+  /** The style its questions are in; missing means casual (saved before styles existed). */
+  style?: SpeechStyle;
 }
 
-export function newPlace(exercises: Exercise[], score: number): LessonPlace {
+export function newPlace(exercises: Exercise[], score: number, style: SpeechStyle = 'casual'): LessonPlace {
   return {
     exercises,
     score,
@@ -44,6 +46,7 @@ export function newPlace(exercises: Exercise[], score: number): LessonPlace {
     skipped: [],
     atEnd: false,
     elapsedMs: 0,
+    style,
   };
 }
 

@@ -9,9 +9,9 @@ import { VoiceTip } from '@/components/VoiceTip';
 import { BuddyCard } from '@/components/BuddyCard';
 import { TodayCard } from '@/components/TodayCard';
 import { LearnModeToggle } from '@/components/LearnModeToggle';
-import { CharactersToggle, WritingToggle } from '@/components/LessonToggles';
+import { CharactersToggle, StyleToggle, WritingToggle } from '@/components/LessonToggles';
 import { useProgress } from '@/lib/context/ProgressContext';
-import { checkpointId, units } from '@/lib/content';
+import { checkpointId, courses } from '@/lib/content';
 import { useLayout } from '@/lib/layout';
 import {
   crownsFor,
@@ -22,6 +22,7 @@ import {
   isUnitUnlocked,
   MAX_CROWNS,
   nextHeartIn,
+  savedPlace,
   skippedLessons,
   XP,
 } from '@/lib/progress';
@@ -33,6 +34,7 @@ const OFFSETS = [0, 44, 70, 44, 0, -44, -70, -44];
 
 export default function LearnScreen() {
   const { state, setLessonPlace } = useProgress();
+  const { units } = courses[state.settings.style];
   const layout = useLayout();
   const [selected, setSelected] = useState<string | null>(null);
   // Bigger lesson circles on tablets.
@@ -94,7 +96,7 @@ export default function LearnScreen() {
           const done = isCheckpoint ? passed : crowns >= MAX_CROWNS;
           const skipped = !isCheckpoint && isLessonSkipped(state, node.id);
           // A question lesson left part-way: she continues where she stopped.
-          const place = state.lessonPlaces?.[node.id];
+          const place = savedPlace(state, node.id);
           const color = !open
             ? theme.colors.locked
             : skipped
@@ -228,6 +230,7 @@ export default function LearnScreen() {
           <View style={styles.pills}>
             {gameMode ? null : <WritingToggle />}
             <CharactersToggle />
+            <StyleToggle />
           </View>
         </View>
         <View style={styles.columns}>
@@ -252,6 +255,7 @@ export default function LearnScreen() {
         <View style={styles.pills}>
           {gameMode ? null : <WritingToggle />}
           <CharactersToggle />
+          <StyleToggle />
         </View>
       </View>
       <ScrollView contentContainerStyle={styles.path}>

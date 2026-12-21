@@ -1,5 +1,5 @@
 import { ProgressState, Word } from '@/lib/types';
-import { allWords, contentBefore, getWord, LessonRef } from '@/lib/content';
+import { contentBefore, courses, getWord, LessonRef } from '@/lib/content';
 import { difficultyScore } from '@/lib/engine/difficulty';
 import { pickDistractors } from '@/lib/engine/generateLesson';
 import { MIN_PRACTICE_WORDS } from '@/lib/engine/plan';
@@ -71,16 +71,17 @@ export interface GamePlan {
 
 /** Words for a game: the lesson's own words plus a little review, or her weakest words for practice. */
 export function planGame(state: ProgressState, ref: LessonRef, rng: Rng, now: number): GamePlan {
-  const level = state.settings.level;
+  const { level, style } = state.settings;
+  const allWords = courses[style].words;
   if (ref.kind === 'lesson') {
     const score = difficultyScore(level, ref.unit.index, crownsFor(state, ref.lesson.id));
-    const before = contentBefore(ref.unit.index, ref.lessonIndex).words.filter((w) => state.words[w.id]);
+    const before = contentBefore(ref.unit.index, ref.lessonIndex, style).words.filter((w) => state.words[w.id]);
     const review = shuffle(before, rng).slice(0, Math.min(2, Math.floor(score / 3)));
     return { waves: buildWaves([...ref.lesson.words, ...review], allWords, score, rng), score };
   }
   if (ref.kind === 'practice') {
     const words = wordsToReview(state.words, now, 8)
-      .map(getWord)
+      .map((id) => getWord(id, style))
       .filter((w): w is Word => !!w);
     const score = difficultyScore(level, state.unlockedUnitIndex, 0);
     if (words.length < MIN_PRACTICE_WORDS) return { waves: [], score };

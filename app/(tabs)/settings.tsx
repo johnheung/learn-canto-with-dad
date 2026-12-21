@@ -99,6 +99,21 @@ export default function SettingsScreen() {
           />
         </Section>
 
+        <Section
+          title="Casual or formal"
+          detail="Casual is everyday Cantonese for family and friends (爸爸, dad). Formal is polite Cantonese for elders, work and people you've just met (父親, father). Changes the words, sentences and translations in every lesson, game and unit test. Words with no politer version stay the same."
+        >
+          <Segmented
+            testIDPrefix="style"
+            options={[
+              { id: 'casual', label: '👋 Casual' },
+              { id: 'formal', label: '🎩 Formal' },
+            ]}
+            value={settings.style}
+            onChange={(style) => updateSettings({ style })}
+          />
+        </Section>
+
         <Section title="Daily goal">
           <Segmented
             testIDPrefix="goal"
