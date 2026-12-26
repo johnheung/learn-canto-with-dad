@@ -30,7 +30,7 @@ export const DAILY_GOALS = [
 export function initialState(now: number = Date.now()): ProgressState {
   return {
     onboarded: false,
-    settings: { level: 'beginner', script: 'auto', sound: true, hearts: false, dailyGoal: 20, voiceTipDismissed: false, learnMode: 'qa', writing: true, characters: true, style: 'casual' },
+    settings: { level: 'beginner', script: 'auto', sound: true, hearts: false, dailyGoal: 20, voiceTipDismissed: false, learnMode: 'qa', writing: true, characters: true, style: 'casual', scaryToys: true },
     lessons: {},
     unlockedUnitIndex: 0,
     passedCheckpoints: [],

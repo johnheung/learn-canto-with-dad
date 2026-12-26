@@ -9,7 +9,7 @@ import { LessonClock } from '@/components/LessonClock';
 import { Briefing } from '@/components/night/Briefing';
 import { Monitor } from '@/components/night/Monitor';
 import { Office, OFFICE_RATIO, OpeningState } from '@/components/night/Office';
-import { TOY_IMAGES, TOY_NAMES } from '@/components/night/toys';
+import { toyLook } from '@/components/night/toys';
 import { useProgress } from '@/lib/context/ProgressContext';
 import { resolveLesson } from '@/lib/content';
 import { resolveScript } from '@/lib/engine/difficulty';
@@ -46,8 +46,8 @@ import { theme } from '@/lib/theme';
 const STOPPED_GAP_MS = 1500;
 /** Longer after a toy eats a dumpling, so the missed word can be read and heard. */
 const MISSED_GAP_MS = 3000;
-/** The "boo" plays first, then the missed word is spoken. */
-const SAY_MISSED_MS = 1000;
+/** The scare plays first, then the missed word is spoken. */
+const SAY_MISSED_MS = 1300;
 /** How often the toys' positions are updated. */
 const TICK_MS = 100;
 /** How long the mask stays on after a wrong guess. */
@@ -84,6 +84,8 @@ interface Handlers {
 function NightShift({ id }: { id: string }) {
   const { state, answer, complete, logSession, recordGameScore } = useProgress();
   const { settings } = state;
+  const scary = settings.scaryToys;
+  const look = toyLook(scary);
   const ref = useMemo(() => resolveLesson(id, settings.style), [id, settings.style]);
   const [plan] = useState(() => (ref ? planGame(state, ref, seededRng(Date.now()), Date.now()) : null));
   const [rng] = useState(() => seededRng(Date.now() + 1));
@@ -294,7 +296,7 @@ function NightShift({ id }: { id: string }) {
     enter('inside');
     mistake();
     feedbackHaptic(false);
-    play('buzz');
+    play(scary ? 'musicbox' : 'buzz');
   };
 
   /** No mask in time: it pops up and eats a dumpling. */
@@ -305,9 +307,17 @@ function NightShift({ id }: { id: string }) {
     g.dumplings -= 1;
     setDumplings(g.dumplings);
     feedbackHaptic(false);
-    play('boo');
+    play(scary ? 'scare' : 'boo');
     pop.setValue(0);
-    Animated.spring(pop, { toValue: 1, friction: 4, useNativeDriver: true }).start();
+    if (scary) {
+      // Lunges out of the dark, rattles, then backs off so the word can be read.
+      const move = (toValue: number, duration: number) => Animated.timing(pop, { toValue, duration, useNativeDriver: true });
+      Animated.sequence([
+        move(1.7, 170),
+        ...[1.55, 1.75, 1.58, 1.72, 1.6].map((v) => move(v, 90)),
+        move(1, 420),
+      ]).start();
+    } else Animated.spring(pop, { toValue: 1, friction: 4, useNativeDriver: true }).start();
     sayMissed();
     after(MISSED_GAP_MS, () => (g.dumplings <= 0 ? endNight('dumplings') : nextVisit()));
   };
@@ -468,6 +478,7 @@ function NightShift({ id }: { id: string }) {
           words={briefingWords(visits)}
           script={script}
           sound={settings.sound}
+          scary={scary}
           byEar={byEar}
           onStart={() => setStarted(true)}
           onClose={leave}
@@ -489,7 +500,7 @@ function NightShift({ id }: { id: string }) {
   // The office keeps its shape; the cameras use all the room there is.
   const officeWidth = Math.min(area.width, area.height * OFFICE_RATIO);
   const eyes = phase === 'out' ? toys.filter((_, i) => places[i] === 'entrance').map((t) => t.route) : [];
-  const toyName = hunter ? TOY_NAMES[hunter.toy] : '';
+  const toyName = hunter ? look.names[hunter.toy] : '';
   const outcome =
     phase === 'inside'
       ? `${toyName} is in here!`
@@ -576,6 +587,7 @@ function NightShift({ id }: { id: string }) {
               toys={toys.filter((_, i) => places[i] === room)}
               cantonese={!visit.promptCantonese}
               script={script}
+              scary={scary}
               width={area.width}
               height={area.height}
             />
@@ -587,6 +599,7 @@ function NightShift({ id }: { id: string }) {
               toy={hunter?.toy ?? null}
               inside={phase === 'inside' || phase === 'saved' || openings.mask === 'blocked'}
               maskOn={maskOn}
+              scary={scary}
               width={officeWidth}
               height={officeWidth / OFFICE_RATIO}
             />
@@ -632,10 +645,11 @@ function NightShift({ id }: { id: string }) {
       {phase === 'missed' && hunter ? (
         <View pointerEvents="none" testID="boo" style={styles.boo}>
           <Animated.View style={[styles.booPop, { transform: [{ scale: pop }] }]}>
-            <Text style={styles.booText}>BOO!</Text>
-            <Image source={TOY_IMAGES[hunter.toy]} style={styles.booToy} resizeMode="contain" />
-            <Text style={styles.booDetail}>Yum, dumpling! 🥟</Text>
+            {scary ? null : <Text style={styles.booText}>BOO!</Text>}
+            <Image source={look.images[hunter.toy]} style={styles.booToy} resizeMode="contain" />
+            {scary ? null : <Text style={styles.booDetail}>Yum, dumpling! 🥟</Text>}
           </Animated.View>
+          {scary ? <Text style={styles.booDetail}>It took a dumpling… 🥟</Text> : null}
           <View style={styles.booWord}>
             <CantoText hanzi={visit.target.hanzi} jyutping={visit.target.jyutping} mode={script === 'characters' ? 'both' : script} size="md" revealable={false} />
             <Text style={styles.meaning}>= {visit.target.english}</Text>

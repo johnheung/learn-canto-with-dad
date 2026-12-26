@@ -31,7 +31,8 @@ A mobile app for learning Cantonese a few minutes a day. It's built with Expo (R
   - **Night Shift**: guard a closed dim sum shop from wind-up toys, from 12 AM to 6 AM. Each unit's four lessons are nights 1–4, and a briefing first shows tonight's words with no clock running.
     - Hear a Cantonese word, then look through the **7 room cameras** for the toy whose sign has its meaning. The other toys are decoys.
     - Toys start on the Stage and move room to room. Dining Room → Left Hall: shut the **left door**. Kitchen → Right Hall: shut the **right door**. Storeroom → Vent: there's no door, so put on the **mask**.
-    - A toy that isn't stopped gets into the office. There are 3.5 seconds to put the mask on (15% power), or it pops up with a silly "BOO!" and eats one of 3 dumplings. The missed word is then shown and spoken.
+    - A toy that isn't stopped gets into the office. There are 3.5 seconds to put the mask on (15% power), or it jumps out and eats one of 3 dumplings. The missed word is then shown and spoken.
+    - The toys are **scary** by default: broken and sharp-toothed, with a jump scare and slowly failing lights. **Settings → Scary Night Shift toys** switches to silly ones and a gentle "BOO!".
     - Power: raising the cameras 1%, listening again 2%, showing the word 4%, a wrong door or mask 8%. No dumplings or no power ends the night.
     - At higher levels the word is in English and the signs are in Cantonese, with a fourth toy. With sound off, or no Cantonese voice, the word is shown instead of only spoken.
   - A finished game counts like a lesson: stars, a sticker, a lesson level and XP. Losing a game ends it with no stars. Each game keeps its own high scores.

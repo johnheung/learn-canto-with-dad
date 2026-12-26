@@ -9,7 +9,8 @@ import { ProgressProvider, useProgress } from '@/lib/context/ProgressContext';
 import { allWords, courses, resolveLesson, units } from '@/lib/content';
 import { seededRng } from '@/lib/engine/random';
 import { buildWaves, planGame } from '@/lib/game';
-import { briefingWords, canSpend, clockLabel, LAST_CHANCE_MS, nightScoreKey, placeOf, playPath, powerBonus, ROOMS, ROUTES, sendToys, visitMs } from '@/lib/night';
+import { briefingWords, canSpend, clockLabel, LAST_CHANCE_MS, nightScoreKey, placeOf, playPath, powerBonus, ROOMS, ROUTES, sendToys, TOYS, visitMs } from '@/lib/night';
+import { toyLook } from '@/components/night/toys';
 import { initialState } from '@/lib/progress';
 import { ProgressState } from '@/lib/types';
 
@@ -77,6 +78,16 @@ describe('Night Shift rules', () => {
     expect(playPath('qa', 'x')).toBe('/lesson/x');
     expect(playPath('game', 'x')).toBe('/game/x');
     expect(playPath('night', 'x')).toBe('/night/x');
+  });
+});
+
+describe('Night Shift looks', () => {
+  it('is scary unless turned off',  () => {
+    expect(initialState(0).settings.scaryToys).toBe(true);
+    for (const id of TOYS) {
+      expect(toyLook(true).images[id]).toBeTruthy();
+      expect(toyLook(true).names[id]).not.toBe(toyLook(false).names[id]);
+    }
   });
 });
 

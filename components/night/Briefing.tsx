@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/Button';
 import { CantoText } from '@/components/CantoText';
 import { SpeakerButton } from '@/components/SpeakerButton';
-import { TOY_IMAGES } from '@/components/night/toys';
+import { toyLook } from '@/components/night/toys';
 import { DUMPLINGS, POWER_COST, TOYS } from '@/lib/night';
 import { ScriptMode, Word } from '@/lib/types';
 import { theme } from '@/lib/theme';
@@ -14,6 +14,7 @@ interface BriefingProps {
   words: Word[];
   script: ScriptMode;
   sound: boolean;
+  scary: boolean;
   /** Easy: listen for Cantonese. Hard: read English and find the Cantonese door. */
   byEar: boolean;
   onStart: () => void;
@@ -21,7 +22,7 @@ interface BriefingProps {
 }
 
 /** Before the shift: how to play, and tonight's words to look over with no clock running. */
-export function Briefing({ title, words, script, sound, byEar, onStart, onClose }: BriefingProps) {
+export function Briefing({ title, words, script, sound, scary, byEar, onStart, onClose }: BriefingProps) {
   return (
     <>
       <View style={styles.header}>
@@ -35,7 +36,7 @@ export function Briefing({ title, words, script, sound, byEar, onStart, onClose 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.toys}>
           {TOYS.map((t) => (
-            <Image key={t} source={TOY_IMAGES[t]} style={styles.toy} resizeMode="contain" />
+            <Image key={t} source={toyLook(scary).images[t]} style={styles.toy} resizeMode="contain" />
           ))}
         </View>
         <Text style={styles.intro}>The dim sum shop is closed, but the wind-up toys want the dumplings! Guard them until 6 AM.</Text>
@@ -43,7 +44,7 @@ export function Briefing({ title, words, script, sound, byEar, onStart, onClose 
           <Text style={styles.rule}>
             👂 {byEar ? 'Hear a word. One toy is carrying its meaning.' : 'Read the word. One toy is carrying the Cantonese for it.'}
           </Text>
-          <Text style={styles.rule}>📹 Look through the cameras to find that toy and see which way it's coming. The others are only playing.</Text>
+          <Text style={styles.rule}>📹 Look through the cameras to find that toy and see which way it's coming. The others are decoys.</Text>
           <Text style={styles.rule}>🚪 Left side: shut the left door. Right side: shut the right door.</Text>
           <Text style={styles.rule}>🎭 Middle: the vent has no door, so put on the mask. The toy will think you're a toy too!</Text>
           <Text style={styles.rule}>😱 If a toy gets in, quick, mask on! That uses {POWER_COST.lastChance}% power.</Text>

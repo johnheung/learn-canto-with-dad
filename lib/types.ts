@@ -111,6 +111,8 @@ export interface Settings {
   characters: boolean;
   /** Casual or formal words, sentences and translations. */
   style: SpeechStyle;
+  /** Night Shift's toys are creepy, with a jump scare; off means silly ones. */
+  scaryToys: boolean;
 }
 
 export type LearnMode = 'qa' | 'game' | 'night';
