@@ -1,22 +1,17 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useProgress } from '@/lib/context/ProgressContext';
-import { LearnMode } from '@/lib/types';
+import { LEARN_MODES } from '@/lib/night';
 import { tapHaptic } from '@/lib/ui';
 import { theme } from '@/lib/theme';
 
-const MODES: { id: LearnMode; label: string }[] = [
-  { id: 'qa', label: '📝 Questions' },
-  { id: 'game', label: '🏮 Game' },
-];
-
-/** Switches how lessons are played. Stars from both count towards the same rewards. */
+/** Switches how lessons are played. Stars from all of them count towards the same rewards. */
 export function LearnModeToggle() {
   const { state, updateSettings } = useProgress();
   const mode = state.settings.learnMode;
   return (
     <View style={styles.row} accessibilityRole="tablist">
-      {MODES.map((m) => (
+      {LEARN_MODES.map((m) => (
         <Pressable
           key={m.id}
           testID={`mode-${m.id}`}
@@ -28,7 +23,9 @@ export function LearnModeToggle() {
           }}
           style={[styles.option, mode === m.id && styles.active]}
         >
-          <Text style={[styles.label, mode === m.id && styles.activeLabel]}>{m.label}</Text>
+          <Text style={[styles.label, mode === m.id && styles.activeLabel]} numberOfLines={1} adjustsFontSizeToFit>
+            {m.icon} {m.label}
+          </Text>
         </Pressable>
       ))}
     </View>
@@ -55,7 +52,7 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.textMuted,
     fontWeight: '800',
-    fontSize: 15,
+    fontSize: 13,
   },
   activeLabel: {
     color: '#FFFFFF',

@@ -11,10 +11,12 @@ import { getWord } from '@/lib/content';
 import { MIN_PRACTICE_WORDS } from '@/lib/engine/plan';
 import { dueCount, strength } from '@/lib/engine/srs';
 import { savedPlace, XP } from '@/lib/progress';
+import { learnModeIcon, playPath } from '@/lib/night';
 import { theme } from '@/lib/theme';
 
 export default function PracticeScreen() {
   const { state } = useProgress();
+  const mode = state.settings.learnMode;
   const now = Date.now();
   const learned = Object.keys(state.words)
     .map((id) => ({ word: getWord(id, state.settings.style), progress: state.words[id] }))
@@ -40,16 +42,12 @@ export default function PracticeScreen() {
             label={
               inProgress
                 ? '▶ Continue practice'
-                : state.settings.learnMode === 'game'
-                  ? '🏮 Play practice game'
-                  : 'Start practice'
+                : mode === 'qa'
+                  ? 'Start practice'
+                  : `${learnModeIcon(mode)} Play practice game`
             }
             disabled={!canPractice && !inProgress}
-            onPress={() =>
-              router.push(
-                inProgress || state.settings.learnMode !== 'game' ? '/lesson/practice' : '/game/practice',
-              )
-            }
+            onPress={() => router.push(inProgress ? '/lesson/practice' : playPath(mode, 'practice'))}
           />
         </View>
 

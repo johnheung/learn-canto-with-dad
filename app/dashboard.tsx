@@ -11,8 +11,11 @@ import { resolveLesson } from '@/lib/content';
 import { dailyStats, formatDuration, summarize } from '@/lib/dashboard';
 import { useLayout } from '@/lib/layout';
 import { goToTab } from '@/lib/navigation';
-import { SessionLog } from '@/lib/types';
+import { LearnMode, SessionLog } from '@/lib/types';
+import { LEARN_MODES, learnModeIcon } from '@/lib/night';
 import { theme } from '@/lib/theme';
+
+const MODE_COLORS: Record<LearnMode, string> = { qa: theme.colors.primary, game: theme.colors.accent, night: '#A78BFA' };
 
 const PAGE = 30;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -42,7 +45,7 @@ export default function DashboardScreen() {
   const stats = dailyStats(state.sessions, now, days);
   const label = (d: Date) => (days === 7 ? WEEKDAYS[d.getDay()][0] : String(d.getDate()));
   const sessions = [...state.sessions].reverse();
-  const modeTotal = summary.byMode.qa + summary.byMode.game;
+  const modeTotal = LEARN_MODES.reduce((sum, m) => sum + summary.byMode[m.id], 0);
 
   const charts = (
     <>
@@ -82,23 +85,20 @@ export default function DashboardScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Questions vs Game</Text>
+        <Text style={styles.cardTitle}>Questions and games</Text>
         {modeTotal > 0 ? (
           <>
-            <View style={styles.splitRow}>
-              <Text style={styles.splitLabel}>📝 Questions</Text>
-              <View style={styles.splitBar}>
-                <ProgressBar value={summary.byMode.qa / modeTotal} color={theme.colors.primary} height={10} />
+            {LEARN_MODES.map((m) => (
+              <View key={m.id} style={styles.splitRow}>
+                <Text style={styles.splitLabel}>
+                  {m.icon} {m.label}
+                </Text>
+                <View style={styles.splitBar}>
+                  <ProgressBar value={summary.byMode[m.id] / modeTotal} color={MODE_COLORS[m.id]} height={10} />
+                </View>
+                <Text style={styles.splitValue}>{formatDuration(summary.byMode[m.id])}</Text>
               </View>
-              <Text style={styles.splitValue}>{formatDuration(summary.byMode.qa)}</Text>
-            </View>
-            <View style={styles.splitRow}>
-              <Text style={styles.splitLabel}>🏮 Game</Text>
-              <View style={styles.splitBar}>
-                <ProgressBar value={summary.byMode.game / modeTotal} color={theme.colors.accent} height={10} />
-              </View>
-              <Text style={styles.splitValue}>{formatDuration(summary.byMode.game)}</Text>
-            </View>
+            ))}
           </>
         ) : (
           <Text style={styles.muted}>No sessions yet.</Text>
@@ -119,7 +119,7 @@ export default function DashboardScreen() {
       ) : (
         sessions.slice(0, shown).map((s) => (
           <View key={s.id} style={styles.logRow} testID="session-row">
-            <Text style={styles.logIcon}>{s.mode === 'game' ? '🏮' : '📝'}</Text>
+            <Text style={styles.logIcon}>{learnModeIcon(s.mode)}</Text>
             <View style={styles.logText}>
               <Text style={styles.logTitle} numberOfLines={1}>
                 {lessonTitle(s)}

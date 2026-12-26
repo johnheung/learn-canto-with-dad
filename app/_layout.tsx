@@ -32,6 +32,7 @@ export default function RootLayout() {
             <Stack.Screen name="buddy" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="parent" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="game/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="night/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
             <Stack.Screen name="dashboard" options={{ animation: 'slide_from_right' }} />
           </Stack>
         </ProgressProvider>
