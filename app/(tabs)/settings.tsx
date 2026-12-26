@@ -131,6 +131,9 @@ export default function SettingsScreen() {
           <Row label="Chinese characters" detail="Show characters in questions. Off means Jyutping only, for learners who haven't learnt characters.">
             <Switch testID="characters-switch" value={settings.characters} onValueChange={(characters) => updateSettings({ characters })} />
           </Row>
+          <Row label="Scary Night Shift toys" detail="Creepy toys, flickering lights and jump scares. Off means silly toys and a gentle BOO.">
+            <Switch testID="scary-switch" value={settings.scaryToys} onValueChange={(scaryToys) => updateSettings({ scaryToys })} />
+          </Row>
           <Row label="Hearts" detail="Lose a heart for each mistake. Off means unlimited mistakes.">
             <Switch value={settings.hearts} onValueChange={(hearts) => updateSettings({ hearts })} />
           </Row>

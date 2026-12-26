@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { AudioPlayer, useAudioPlayer } from 'expo-audio';
 
-export type NightSound = 'slam' | 'boo' | 'buzz' | 'camera' | 'morning' | 'mask' | 'steps' | 'phew';
+export type NightSound = 'slam' | 'boo' | 'buzz' | 'camera' | 'morning' | 'mask' | 'steps' | 'phew' | 'scare' | 'musicbox';
 
 /** Night Shift's sound effects. Silent when `enabled` is false; a sound that can't play is skipped. */
 export function useNightSounds(enabled: boolean): (sound: NightSound) => void {
@@ -13,9 +13,11 @@ export function useNightSounds(enabled: boolean): (sound: NightSound) => void {
   const mask = useAudioPlayer(require('@/assets/night/mask.wav'));
   const steps = useAudioPlayer(require('@/assets/night/steps.wav'));
   const phew = useAudioPlayer(require('@/assets/night/phew.wav'));
+  const scare = useAudioPlayer(require('@/assets/night/scare.wav'));
+  const musicbox = useAudioPlayer(require('@/assets/night/musicbox.wav'));
   const players = useMemo<Record<NightSound, AudioPlayer>>(
-    () => ({ slam, boo, buzz, camera, morning, mask, steps, phew }),
-    [slam, boo, buzz, camera, morning, mask, steps, phew],
+    () => ({ slam, boo, buzz, camera, morning, mask, steps, phew, scare, musicbox }),
+    [slam, boo, buzz, camera, morning, mask, steps, phew, scare, musicbox],
   );
 
   return useCallback(

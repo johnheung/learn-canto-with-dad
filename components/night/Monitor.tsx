@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CantoText } from '@/components/CantoText';
-import { ROOM_IMAGES, TOY_IMAGES } from '@/components/night/toys';
+import { ROOM_IMAGES, toyLook } from '@/components/night/toys';
 import { Prowler, ROOM_NAMES, RoomId, ROOMS } from '@/lib/night';
 import { ScriptMode } from '@/lib/types';
 import { theme } from '@/lib/theme';
@@ -14,6 +14,7 @@ interface MonitorProps {
   /** Signs show Cantonese (hard mode); otherwise the English meaning. */
   cantonese: boolean;
   script: ScriptMode;
+  scary: boolean;
   width: number;
   height: number;
 }
@@ -22,7 +23,7 @@ interface MonitorProps {
 const MAP: RoomId[][] = [['stage'], ['dining', 'store', 'kitchen'], ['lefthall', 'vent', 'righthall']];
 
 /** The security cameras: the picture from one room, and a map to switch rooms. */
-export function Monitor({ room, onRoom, toys, cantonese, script, width, height }: MonitorProps) {
+export function Monitor({ room, onRoom, toys, cantonese, script, scary, width, height }: MonitorProps) {
   const fuzz = useRef(new Animated.Value(0)).current;
   const here = toys.map((t) => t.toy).join();
   // A burst of static when the camera changes, or a toy comes or goes.
@@ -35,6 +36,7 @@ export function Monitor({ room, onRoom, toys, cantonese, script, width, height }
     <View style={[styles.monitor, { width, height }]} testID="monitor">
       <View style={styles.feed}>
         <Image source={ROOM_IMAGES[room]} style={styles.picture} resizeMode="cover" />
+        {scary ? <View style={styles.gloom} /> : null}
         <View style={styles.toys}>
           {toys.map((t) => (
             <View key={t.toy} style={styles.toy} testID={`toy-${t.toy}`}>
@@ -47,7 +49,7 @@ export function Monitor({ room, onRoom, toys, cantonese, script, width, height }
                   </Text>
                 )}
               </View>
-              <Image source={TOY_IMAGES[t.toy]} style={styles.toyImage} resizeMode="contain" />
+              <Image source={toyLook(scary).images[t.toy]} style={styles.toyImage} resizeMode="contain" />
             </View>
           ))}
         </View>
@@ -103,6 +105,10 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
+  },
+  gloom: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(3,4,14,0.5)',
   },
   toys: {
     ...StyleSheet.absoluteFill,
