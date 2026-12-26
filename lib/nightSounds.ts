@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { AudioPlayer, useAudioPlayer } from 'expo-audio';
 
-export type NightSound = 'slam' | 'boo' | 'buzz' | 'camera' | 'morning';
+export type NightSound = 'slam' | 'boo' | 'buzz' | 'camera' | 'morning' | 'mask' | 'steps' | 'phew';
 
 /** Night Shift's sound effects. Silent when `enabled` is false; a sound that can't play is skipped. */
 export function useNightSounds(enabled: boolean): (sound: NightSound) => void {
@@ -10,9 +10,12 @@ export function useNightSounds(enabled: boolean): (sound: NightSound) => void {
   const buzz = useAudioPlayer(require('@/assets/night/buzz.wav'));
   const camera = useAudioPlayer(require('@/assets/night/camera.wav'));
   const morning = useAudioPlayer(require('@/assets/night/morning.wav'));
+  const mask = useAudioPlayer(require('@/assets/night/mask.wav'));
+  const steps = useAudioPlayer(require('@/assets/night/steps.wav'));
+  const phew = useAudioPlayer(require('@/assets/night/phew.wav'));
   const players = useMemo<Record<NightSound, AudioPlayer>>(
-    () => ({ slam, boo, buzz, camera, morning }),
-    [slam, boo, buzz, camera, morning],
+    () => ({ slam, boo, buzz, camera, morning, mask, steps, phew }),
+    [slam, boo, buzz, camera, morning, mask, steps, phew],
   );
 
   return useCallback(

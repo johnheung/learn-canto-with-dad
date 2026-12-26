@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Animated, AppState } from 'react-native';
+import { AppState } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Speech from 'expo-speech';
 import { clearAllMockStorages } from '@react-native-async-storage/async-storage/jest';
@@ -9,7 +9,7 @@ import { ProgressProvider, useProgress } from '@/lib/context/ProgressContext';
 import { allWords, courses, resolveLesson, units } from '@/lib/content';
 import { seededRng } from '@/lib/engine/random';
 import { buildWaves, planGame } from '@/lib/game';
-import { approachMs, briefingWords, canSpend, clockLabel, emptyHallway, nightScoreKey, playPath, powerBonus } from '@/lib/night';
+import { briefingWords, canSpend, clockLabel, LAST_CHANCE_MS, nightScoreKey, placeOf, playPath, powerBonus, ROOMS, ROUTES, sendToys, visitMs } from '@/lib/night';
 import { initialState } from '@/lib/progress';
 import { ProgressState } from '@/lib/types';
 
@@ -28,29 +28,6 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'u1-l1' }),
 }));
 
-/** Animations that take their real duration on Jest's clock; the preset's finish at once. */
-function useTimedAnimations() {
-  jest.spyOn(Animated, 'timing').mockImplementation((value, config) => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let done: Animated.EndCallback | undefined;
-    const finish = (finished: boolean) => {
-      if (timer === undefined) return;
-      clearTimeout(timer);
-      timer = undefined;
-      done?.({ finished });
-    };
-    return {
-      start: (callback?: Animated.EndCallback) => {
-        done = callback;
-        timer = setTimeout(() => finish(true), config.duration ?? 500);
-      },
-      stop: () => finish(false),
-      reset: () => finish(false),
-    } as Animated.CompositeAnimation;
-  });
-  jest.spyOn(Animated, 'loop').mockImplementation(() => ({ start() {}, stop() {}, reset() {} }) as unknown as Animated.CompositeAnimation);
-}
-
 describe('Night Shift rules', () => {
   const words = units[2].lessons[0].words;
 
@@ -61,10 +38,10 @@ describe('Night Shift rules', () => {
     expect(clockLabel(12, 12)).toBe('6 AM');
   });
 
-  it('gets quicker, but always leaves time to listen', () => {
-    expect(approachMs(0, 5)).toBeLessThan(approachMs(0, 0));
-    expect(approachMs(6, 0)).toBeLessThan(approachMs(0, 0));
-    expect(approachMs(10, 30)).toBe(5000);
+  it('gets quicker, but always leaves time to check the cameras', () => {
+    expect(visitMs(0, 5)).toBeLessThan(visitMs(0, 0));
+    expect(visitMs(6, 0)).toBeLessThan(visitMs(0, 0));
+    expect(visitMs(10, 30)).toBe(10000);
   });
 
   it('asking for help never uses the last of the power', () => {
@@ -73,17 +50,19 @@ describe('Night Shift rules', () => {
     expect(powerBonus(100)).toBe(500);
   });
 
-  it('the camera only rules out wrong doors that are still open', () => {
-    const [visit] = buildWaves(words, allWords, 0, seededRng(1));
-    const right = visit.options.findIndex((o) => o.id === visit.target.id);
-    const ruledOut: number[] = [];
-    for (let i = 0; i < visit.options.length - 1; i++) {
-      const lane = emptyHallway(visit, ruledOut, seededRng(i))!;
-      expect(lane).not.toBe(right);
-      expect(ruledOut).not.toContain(lane);
-      ruledOut.push(lane);
+  it.each([0, 9])('sends a toy with each word by every way in, at difficulty %p', (score) => {
+    for (const [i, visit] of buildWaves(words, allWords, score, seededRng(score)).entries()) {
+      const toys = sendToys(visit, seededRng(i));
+      expect(toys.map((t) => t.word)).toEqual(visit.options);
+      expect(new Set(toys.map((t) => t.toy)).size).toBe(toys.length);
+      expect(new Set(toys.map((t) => t.route)).size).toBe(3);
     }
-    expect(emptyHallway(visit, ruledOut, seededRng(9))).toBeNull();
+  });
+
+  it('toys go from the stage through both rooms on their way to the entrance', () => {
+    const [toy] = sendToys(buildWaves(words, allWords, 0, seededRng(1))[0], seededRng(2));
+    const seen = Array.from({ length: 101 }, (_, i) => placeOf(toy, i / 100)).filter((p, i, all) => p !== all[i - 1]);
+    expect(seen).toEqual(['stage', ...ROUTES[toy.route], 'entrance']);
   });
 
   it('briefs every word of the lesson once', () => {
@@ -110,7 +89,6 @@ describe('Night Shift screen', () => {
 
   beforeEach(async () => {
     jest.useFakeTimers();
-    useTimedAnimations();
     jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove() {} } as ReturnType<typeof AppState.addEventListener>);
     clearAllMockStorages();
     mockReplace.mockClear();
@@ -139,29 +117,52 @@ describe('Night Shift screen', () => {
     act(async () => {
       await jest.advanceTimersByTimeAsync(ms);
     });
-  /** The spoken word's meaning, matched against each door's sign. */
+  /** The spoken word's meaning, as written on the toy's sign. */
   const target = () => {
     const hanzi = jest.mocked(Speech.speak).mock.calls.at(-1)![0];
     return courses.casual.words.find((w) => w.hanzi === hanzi)!;
   };
-  const doors = () => screen.getAllByTestId(/^door-\d$/);
-  const isRight = (d: ReturnType<typeof doors>[number]) => d.props.accessibilityLabel === `Shut the door: ${target().english}`;
+  /** Looks through the cameras for the toy with the word, as a player would. */
+  const find = async () => {
+    await wait(5000); // off the stage by now
+    fireEvent.press(screen.getByTestId('cameras'));
+    for (const room of ROOMS.filter((r) => r !== 'stage')) {
+      fireEvent.press(screen.getByTestId(`cam-${room}`));
+      if (screen.queryByText(target().english)) {
+        const way = (Object.keys(ROUTES) as (keyof typeof ROUTES)[]).find((d) => ROUTES[d].includes(room))!;
+        return way;
+      }
+    }
+    throw new Error('The toy is not on any camera');
+  };
 
-  it('hides the word until the camera is used, which costs power', () => {
-    const { jyutping } = target();
-    expect(screen.queryByText(jyutping)).toBeNull();
-    fireEvent.press(screen.getByTestId('camera'));
-    expect(screen.getByText(jyutping)).toBeTruthy();
-    expect(screen.getByTestId('power')).toHaveTextContent('🔋 96%');
-    expect(screen.getByText('📷 nobody')).toBeTruthy();
+  it('shows every toy on stage first, and each camera costs only its opening', async () => {
+    fireEvent.press(screen.getByTestId('cameras'));
+    expect(screen.getAllByTestId(/^toy-/)).toHaveLength(3);
+    expect(screen.getByText(target().english)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('cam-kitchen'));
+    expect(screen.getByText('Nobody here')).toBeTruthy();
+    expect(screen.getByTestId('power')).toHaveTextContent('🔋 99%');
   });
 
-  it('shutting every right door reaches 6 AM and passes the lesson', async () => {
-    for (let i = 0; i < 40 && !screen.queryByTestId('morning'); i++) {
-      const right = doors().find(isRight);
-      if (right) fireEvent.press(right);
-      await wait(1400);
+  it('shows the word only when asked, for power', () => {
+    const { jyutping } = target();
+    expect(screen.queryByText(jyutping)).toBeNull();
+    fireEvent.press(screen.getByTestId('show-word'));
+    expect(screen.getByText(jyutping)).toBeTruthy();
+    expect(screen.getByTestId('power')).toHaveTextContent('🔋 96%');
+  });
+
+  it('finding and stopping every toy reaches 6 AM and passes the lesson', async () => {
+    const used = new Set<string>();
+    for (let i = 0; i < 20 && !screen.queryByTestId('morning'); i++) {
+      const way = await find();
+      used.add(way);
+      fireEvent.press(screen.getByTestId(`defend-${way}`));
+      expect(screen.getByText(/^You stopped/)).toBeTruthy();
+      await wait(1600);
     }
+    expect(used.size).toBeGreaterThan(1);
     expect(screen.getByTestId('morning')).toBeTruthy();
     await wait(2000);
     expect(mockReplace).toHaveBeenCalledTimes(1);
@@ -172,9 +173,29 @@ describe('Night Shift screen', () => {
     expect(saved.sessions.at(-1)).toMatchObject({ mode: 'night', completed: true });
   });
 
-  it('three toys getting in ends the night with no stars', async () => {
+  it('a toy that gets in can be fooled with the mask, saving the dumpling', async () => {
+    await wait(visitMs(0, 0));
+    expect(screen.getByText('😱 Quick! Mask on!')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('defend-left')); // too late for doors
+    fireEvent.press(screen.getByTestId('defend-mask'));
+    expect(screen.getByTestId('dumplings')).toHaveTextContent('🥟🥟🥟');
+    expect(screen.getByTestId('power')).toHaveTextContent('🔋 85%');
+    await wait(LAST_CHANCE_MS);
+    expect(screen.queryByTestId('boo')).toBeNull();
+    expect(screen.getByTestId('dumplings')).toHaveTextContent('🥟🥟🥟');
+  });
+
+  it('relying on the mask alone runs out of power', async () => {
+    for (let i = 0; i < 400 && !mockReplace.mock.calls.length; i++) {
+      if (screen.queryByText('😱 Quick! Mask on!')) fireEvent.press(screen.getByTestId('defend-mask'));
+      await wait(1000);
+    }
+    expect(mockReplace.mock.calls[0][0]).toMatchObject({ params: { lost: 'power', gameOver: '1' } });
+  });
+
+  it('three toys not stopped ends the night with no stars', async () => {
     const before = saved.totals.stars;
-    for (let i = 0; i < 60 && !mockReplace.mock.calls.length; i++) await wait(1000);
+    for (let i = 0; i < 120 && !mockReplace.mock.calls.length; i++) await wait(1000);
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace.mock.calls[0][0]).toMatchObject({ params: { game: 'night', lost: 'dumplings', gameOver: '1' } });
     expect(saved.totals.stars).toBe(before);
@@ -191,16 +212,19 @@ describe('Night Shift screen', () => {
     await wait(2000);
     change('background');
     await wait(60000);
-    expect(screen.getByTestId('dumplings')).toHaveTextContent('🥟🥟🥟');
+    expect(screen.queryByText('😱 Quick! Mask on!')).toBeNull();
     change('active');
-    await wait(11000);
-    expect(screen.getByTestId('boo')).toBeTruthy();
+    await wait(visitMs(0, 0) - 2000);
+    expect(screen.getByText('😱 Quick! Mask on!')).toBeTruthy();
   });
 
-  it('a wrong door uses power but not a dumpling', () => {
-    fireEvent.press(doors().find((d) => !isRight(d))!);
-    expect(screen.getByTestId('power')).toHaveTextContent('🔋 92%');
+  it('a wrong guess uses power but not a dumpling, and can be put right', async () => {
+    const way = await find();
+    const wrong = way === 'left' ? 'right' : 'left';
+    fireEvent.press(screen.getByTestId(`defend-${wrong}`));
+    expect(screen.getByTestId('power')).toHaveTextContent('🔋 91%');
     expect(screen.getByTestId('dumplings')).toHaveTextContent('🥟🥟🥟');
-    expect(screen.getByText('Nobody there')).toBeTruthy();
+    fireEvent.press(screen.getByTestId(`defend-${way}`));
+    expect(screen.getByText(/^You stopped/)).toBeTruthy();
   });
 });

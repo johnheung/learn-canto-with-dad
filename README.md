@@ -28,10 +28,12 @@ A mobile app for learning Cantonese a few minutes a day. It's built with Expo (R
   - A claimable reward glows on the Rewards tab. The learner taps it and the parent confirms with the PIN.
 - **Three ways to learn**: a **📝 Questions | 🏮 Lanterns | 🔦 Night Shift** toggle on the Learn screen (also in Settings).
   - **Lantern Catch**: hear a Cantonese word and tap the falling lantern with its meaning before it reaches the river. 3 lives, combos up to ×4, and it speeds up as she goes; at higher levels the lanterns show Cantonese instead.
-  - **Night Shift**: guard a closed dim sum shop from wind-up toys, from 12 AM to 6 AM. Hear a Cantonese word and shut the door with its meaning before the toy arrives. Each unit's four lessons are nights 1–4, and a briefing first shows tonight's words with no clock running.
-    - Wrong doors (8%), listening again (2%) and the camera (4%) use power. The camera rules out an empty hallway and shows the word. Only wrong doors can use the last of the power.
-    - A toy that gets in pops up with a silly "BOO!" and eats one of 3 dumplings, then the missed word is shown and spoken. No dumplings or no power ends the night.
-    - At higher levels the word is in English and the doors are in Cantonese. With sound off, or no Cantonese voice, the word is shown instead of only spoken.
+  - **Night Shift**: guard a closed dim sum shop from wind-up toys, from 12 AM to 6 AM. Each unit's four lessons are nights 1–4, and a briefing first shows tonight's words with no clock running.
+    - Hear a Cantonese word, then look through the **7 room cameras** for the toy whose sign has its meaning. The other toys are decoys.
+    - Toys start on the Stage and move room to room. Dining Room → Left Hall: shut the **left door**. Kitchen → Right Hall: shut the **right door**. Storeroom → Vent: there's no door, so put on the **mask**.
+    - A toy that isn't stopped gets into the office. There are 3.5 seconds to put the mask on (15% power), or it pops up with a silly "BOO!" and eats one of 3 dumplings. The missed word is then shown and spoken.
+    - Power: raising the cameras 1%, listening again 2%, showing the word 4%, a wrong door or mask 8%. No dumplings or no power ends the night.
+    - At higher levels the word is in English and the signs are in Cantonese, with a fourth toy. With sound off, or no Cantonese voice, the word is shown instead of only spoken.
   - A finished game counts like a lesson: stars, a sticker, a lesson level and XP. Losing a game ends it with no stars. Each game keeps its own high scores.
   - Unit tests are always questions.
 - **Writing on/off**: a **✍️ Writing** button on the Learn screen (also in Settings → Lesson options) turns typing Jyutping and building Cantonese sentences on or off. When off, lessons use only reading, listening and tapping questions.
@@ -108,7 +110,7 @@ lib/rewards.ts       Reward goals, progress, claiming (pure functions)
 lib/stickers.ts      Sticker pages (one per unit) and sticker picking
 lib/mascot.ts        Buddy species, growth stages, mood and cheers
 lib/game.ts          Lantern Catch: waves, speed, scoring (pure functions)
-lib/night.ts         Night Shift: power, clock, camera (pure functions); words come from lib/game.ts
+lib/night.ts         Night Shift: rooms, routes, power, clock (pure functions); words come from lib/game.ts
 lib/nightSounds.ts   Night Shift sound effects (files in assets/night/)
 lib/dashboard.ts     Session time totals and per-day stats for the dashboard
 __tests__/           Jest tests: engine, progress rules, rewards, stickers, buddy and every exercise component
