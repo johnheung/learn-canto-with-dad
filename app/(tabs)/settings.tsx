@@ -7,6 +7,7 @@ import { useProgress } from '@/lib/context/ProgressContext';
 import { LEVELS } from '@/lib/engine/difficulty';
 import { DAILY_GOALS } from '@/lib/progress';
 import { ANDROID_VOICE_STEPS, speak, useCantoneseVoice } from '@/lib/speech';
+import { LEARN_MODES } from '@/lib/night';
 import { ScriptPreference } from '@/lib/types';
 import { theme } from '@/lib/theme';
 
@@ -86,14 +87,11 @@ export default function SettingsScreen() {
 
         <Section
           title="How to learn"
-          detail="Questions, or the Lantern Catch game. Stars from both add up. Unit tests are always questions."
+          detail="Questions, or a game: Lantern Catch, or Night Shift, where you guard the dim sum shop from wind-up toys. Stars from all of them add up. Unit tests are always questions."
         >
           <Segmented
             testIDPrefix="learnmode"
-            options={[
-              { id: 'qa', label: '📝 Questions' },
-              { id: 'game', label: '🏮 Game' },
-            ]}
+            options={LEARN_MODES.map((m) => ({ id: m.id, label: `${m.icon} ${m.label}` }))}
             value={settings.learnMode}
             onChange={(learnMode) => updateSettings({ learnMode })}
           />

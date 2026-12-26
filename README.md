@@ -26,9 +26,13 @@ A mobile app for learning Cantonese a few minutes a day. It's built with Expo (R
   - **Other goals** (lessons finished, a streak, new words, unit tests passed) count everything done so far; streaks use the current streak.
   - Rewards can repeat.
   - A claimable reward glows on the Rewards tab. The learner taps it and the parent confirms with the PIN.
-- **Two ways to learn**: a **📝 Questions | 🏮 Game** toggle on the Learn screen (also in Settings).
+- **Three ways to learn**: a **📝 Questions | 🏮 Lanterns | 🔦 Night Shift** toggle on the Learn screen (also in Settings).
   - **Lantern Catch**: hear a Cantonese word and tap the falling lantern with its meaning before it reaches the river. 3 lives, combos up to ×4, and it speeds up as she goes; at higher levels the lanterns show Cantonese instead.
-  - A finished game counts like a lesson: stars, a sticker, a lesson level and XP. Running out of lives ends the round with no stars.
+  - **Night Shift**: guard a closed dim sum shop from wind-up toys, from 12 AM to 6 AM. Hear a Cantonese word and shut the door with its meaning before the toy arrives. Each unit's four lessons are nights 1–4, and a briefing first shows tonight's words with no clock running.
+    - Wrong doors (8%), listening again (2%) and the camera (4%) use power. The camera rules out an empty hallway and shows the word. Only wrong doors can use the last of the power.
+    - A toy that gets in pops up with a silly "BOO!" and eats one of 3 dumplings, then the missed word is shown and spoken. No dumplings or no power ends the night.
+    - At higher levels the word is in English and the doors are in Cantonese. With sound off, or no Cantonese voice, the word is shown instead of only spoken.
+  - A finished game counts like a lesson: stars, a sticker, a lesson level and XP. Losing a game ends it with no stars. Each game keeps its own high scores.
   - Unit tests are always questions.
 - **Writing on/off**: a **✍️ Writing** button on the Learn screen (also in Settings → Lesson options) turns typing Jyutping and building Cantonese sentences on or off. When off, lessons use only reading, listening and tapping questions.
 - **Characters on/off**: a **字 Characters** button on the Learn screen (also in Settings → Lesson options). Off shows Jyutping only, with no Chinese characters, in every question, answer, word bank and game lantern, for learners who haven't learnt characters.
@@ -37,7 +41,7 @@ A mobile app for learning Cantonese a few minutes a day. It's built with Expo (R
 - **Saved place**: a question lesson is saved after every answer. Leaving it (✕, back, or closing the app) keeps her place; the map shows **▶ In progress** with **Continue** or **Start over**.
 - **Lesson clock**: a small running timer in lessons and the game shows how long the current one has been going, including time from earlier sittings of a resumed lesson.
 - **Looking back**: during a lesson, **←** shows earlier questions with her answer and the correct one. It's read-only, so scores are unaffected.
-- **Learning dashboard** (Profile → Learning dashboard): time today and this week, sessions, average session length, bar charts of minutes and stars per day (7 or 30 days), Questions vs Game time, and a log of every session. Only time with the app open counts.
+- **Learning dashboard** (Profile → Learning dashboard): time today and this week, sessions, average session length, bar charts of minutes and stars per day (7 or 30 days), time in each way of learning, and a log of every session. Only time with the app open counts.
 - **Phones and tablets**: phones stay in portrait. Tablets rotate freely and get larger text, with two columns in landscape (the path beside the buddy, and rewards beside the sticker book). The rules are in `lib/layout.ts`.
 - **Audio**: the phone's Cantonese text-to-speech voice (`yue-HK` / `zh-HK`). If none is installed, the Learn screen shows a one-time tip and Settings gives the steps: *Settings → System → Languages → Text-to-speech output → Speech Services by Google → ⚙ → Install voice data → Cantonese (Hong Kong)*. Then tap **Check again** in the app's Settings.
 
@@ -104,6 +108,8 @@ lib/rewards.ts       Reward goals, progress, claiming (pure functions)
 lib/stickers.ts      Sticker pages (one per unit) and sticker picking
 lib/mascot.ts        Buddy species, growth stages, mood and cheers
 lib/game.ts          Lantern Catch: waves, speed, scoring (pure functions)
+lib/night.ts         Night Shift: power, clock, camera (pure functions); words come from lib/game.ts
+lib/nightSounds.ts   Night Shift sound effects (files in assets/night/)
 lib/dashboard.ts     Session time totals and per-day stats for the dashboard
 __tests__/           Jest tests: engine, progress rules, rewards, stickers, buddy and every exercise component
 ```

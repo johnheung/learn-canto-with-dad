@@ -103,7 +103,7 @@ export interface Settings {
   dailyGoal: number;
   /** The "install a Cantonese voice" tip on the Learn screen was dismissed. */
   voiceTipDismissed: boolean;
-  /** How lessons are played: questions and answers, or the Lantern Catch game. */
+  /** How lessons are played: questions and answers, Lantern Catch, or Night Shift. */
   learnMode: LearnMode;
   /** Include writing questions: typing Jyutping and building Cantonese sentences. */
   writing: boolean;
@@ -113,7 +113,7 @@ export interface Settings {
   style: SpeechStyle;
 }
 
-export type LearnMode = 'qa' | 'game';
+export type LearnMode = 'qa' | 'game' | 'night';
 
 /** One learning session, for the time log and dashboard. */
 export interface SessionLog {
@@ -189,7 +189,7 @@ export interface ProgressState {
   starsSpent: number;
   /** Learning sessions, oldest first (newest kept when trimmed). */
   sessions: SessionLog[];
-  /** Best Lantern Catch score per lesson id. */
+  /** Best score per lesson id: Lantern Catch under the id itself, Night Shift under `night:<id>`. */
   gameBest: Record<string, number>;
   /** Question lessons in progress by lesson id, so she continues where she left off. */
   lessonPlaces: Record<string, import('@/lib/lessonPlace').LessonPlace>;

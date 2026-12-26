@@ -26,6 +26,7 @@ import {
   skippedLessons,
   XP,
 } from '@/lib/progress';
+import { learnModeIcon, playPath } from '@/lib/night';
 import { Unit } from '@/lib/types';
 import { theme } from '@/lib/theme';
 
@@ -43,11 +44,12 @@ export default function LearnScreen() {
   const outOfHearts = state.settings.hearts && currentHearts(state, now) === 0;
   const heartWait = nextHeartIn(state, now);
 
-  const gameMode = state.settings.learnMode === 'game';
-  /** Unit tests are always questions; other lessons follow the Questions/Game toggle. */
+  const mode = state.settings.learnMode;
+  const gameMode = mode !== 'qa';
+  /** Unit tests are always questions; other lessons follow the Questions/Lanterns/Night Shift toggle. */
   const start = (id: string, isCheckpoint = false) => {
     setSelected(null);
-    router.push(gameMode && !isCheckpoint ? `/game/${id}` : `/lesson/${id}`);
+    router.push(playPath(isCheckpoint ? 'qa' : mode, id));
   };
 
   const renderUnit = (unit: Unit) => {
@@ -205,7 +207,7 @@ export default function LearnScreen() {
                       ) : (
                         <Button
                           testID="start-lesson"
-                          label={`${gameMode && !isCheckpoint ? '🏮 Play' : 'Start'} +${isCheckpoint ? XP.checkpoint : XP.lesson} XP`}
+                          label={`${gameMode && !isCheckpoint ? `${learnModeIcon(mode)} Play` : 'Start'} +${isCheckpoint ? XP.checkpoint : XP.lesson} XP`}
                           onPress={() => start(node.id, isCheckpoint)}
                         />
                       )}

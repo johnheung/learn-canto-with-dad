@@ -57,7 +57,7 @@ export function summarize(sessions: SessionLog[], now: number): Summary {
   const today = new Date(now);
   const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6).getTime();
   const todayKey = dayKey(now);
-  const summary: Summary = { todayMs: 0, weekMs: 0, totalMs: 0, sessions: sessions.length, weekSessions: 0, averageMs: 0, byMode: { qa: 0, game: 0 } };
+  const summary: Summary = { todayMs: 0, weekMs: 0, totalMs: 0, sessions: sessions.length, weekSessions: 0, averageMs: 0, byMode: { qa: 0, game: 0, night: 0 } };
   for (const s of sessions) {
     summary.totalMs += s.activeMs;
     summary.byMode[s.mode] += s.activeMs;

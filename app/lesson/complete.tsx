@@ -32,10 +32,14 @@ export default function CompleteScreen() {
     stage?: string;
     /** Active time in ms. */
     time?: string;
-    /** Lantern Catch: final score, and '1' for a new best. */
+    /** 'night' for Night Shift; other games are Lantern Catch. */
+    game?: string;
+    /** Night Shift lost: out of 'dumplings' or 'power'. */
+    lost?: string;
+    /** Games: final score, and '1' for a new best. */
     score?: string;
     best?: string;
-    /** Lantern Catch round lost: all lives gone. */
+    /** Game lost. */
     gameOver?: string;
   }>();
   const { state } = useProgress();
@@ -61,8 +65,13 @@ export default function CompleteScreen() {
 
   const isGame = params.score !== undefined;
   const gameOver = params.gameOver === '1';
+  const isNight = params.game === 'night';
   const title = gameOver
-    ? 'Game over!'
+    ? isNight
+      ? params.lost === 'power'
+        ? 'Lights out!'
+        : 'The toys ate the dumplings!'
+      : 'Game over!'
     : failed
     ? 'Out of hearts'
     : lessonSkipped
@@ -74,7 +83,9 @@ export default function CompleteScreen() {
         : params.kind === 'practice'
           ? 'Practice complete!'
           : isGame
-            ? 'Lanterns caught!'
+            ? isNight
+              ? 'You made it to 6 AM!'
+              : 'Lanterns caught!'
             : 'Lesson complete!';
 
   return (
@@ -94,7 +105,7 @@ export default function CompleteScreen() {
           ]}
         >
           <Ionicons
-            name={failed ? 'heart-dislike' : lessonSkipped ? 'play-skip-forward' : checkpointFailed ? 'refresh' : 'trophy'}
+            name={failed ? isNight ? 'moon' : 'heart-dislike' : lessonSkipped ? 'play-skip-forward' : checkpointFailed ? 'refresh' : 'trophy'}
             size={64}
             color="#FFFFFF"
           />
@@ -169,11 +180,11 @@ export default function CompleteScreen() {
 
         {isGame ? (
           <Text style={styles.score} testID="game-score">
-            🏮 Score {params.score}
+            {isNight ? '🔦' : '🏮'} Score {params.score}
             {params.best === '1' ? '  ·  New high score! 🎉' : ''}
           </Text>
         ) : null}
-        {gameOver ? <Text style={styles.cheer}>Out of lives. No stars this time: have another go!</Text> : null}
+        {gameOver ? <Text style={styles.cheer}>{isNight ? (params.lost === 'power' ? 'Too many wrong doors.' : 'No dumplings left.') : 'Out of lives.'} No stars this time: have another go!</Text> : null}
         {params.time ? (
           <Text style={styles.time} testID="session-time">
             ⏱ {formatDuration(Number(params.time))} this session
