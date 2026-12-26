@@ -184,7 +184,7 @@ export default function CompleteScreen() {
             {params.best === '1' ? '  ·  New high score! 🎉' : ''}
           </Text>
         ) : null}
-        {gameOver ? <Text style={styles.cheer}>{isNight ? (params.lost === 'power' ? 'Too many wrong doors.' : 'No dumplings left.') : 'Out of lives.'} No stars this time: have another go!</Text> : null}
+        {gameOver ? <Text style={styles.cheer}>{isNight ? (params.lost === 'power' ? 'The power ran out.' : 'No dumplings left.') : 'Out of lives.'} No stars this time: have another go!</Text> : null}
         {params.time ? (
           <Text style={styles.time} testID="session-time">
             ⏱ {formatDuration(Number(params.time))} this session

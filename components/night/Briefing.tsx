@@ -40,10 +40,15 @@ export function Briefing({ title, words, script, sound, byEar, onStart, onClose 
         </View>
         <Text style={styles.intro}>The dim sum shop is closed, but the wind-up toys want the dumplings! Guard them until 6 AM.</Text>
         <View style={styles.rules}>
-          <Text style={styles.rule}>🚪 {byEar ? 'Hear a word, then shut the door with its meaning.' : 'Read the word, then shut the door with the Cantonese for it.'}</Text>
-          <Text style={styles.rule}>🔋 A wrong door uses {POWER_COST.wrongDoor}% power. No power means lights out!</Text>
-          <Text style={styles.rule}>📷 The camera finds an empty hallway{byEar ? ' and shows you the word' : ''}.</Text>
-          <Text style={styles.rule}>🥟 You have {DUMPLINGS} dumplings. A toy that gets in eats one.</Text>
+          <Text style={styles.rule}>
+            👂 {byEar ? 'Hear a word. One toy is carrying its meaning.' : 'Read the word. One toy is carrying the Cantonese for it.'}
+          </Text>
+          <Text style={styles.rule}>📹 Look through the cameras to find that toy and see which way it's coming. The others are only playing.</Text>
+          <Text style={styles.rule}>🚪 Left side: shut the left door. Right side: shut the right door.</Text>
+          <Text style={styles.rule}>🎭 Middle: the vent has no door, so put on the mask. The toy will think you're a toy too!</Text>
+          <Text style={styles.rule}>😱 If a toy gets in, quick, mask on! That uses {POWER_COST.lastChance}% power.</Text>
+          <Text style={styles.rule}>🔋 A wrong guess uses {POWER_COST.wrong}% power. No power means lights out!</Text>
+          <Text style={styles.rule}>🥟 You have {DUMPLINGS} dumplings. A toy that isn't stopped eats one.</Text>
         </View>
         <Text style={styles.section}>Tonight's words</Text>
         {words.map((w) => (
